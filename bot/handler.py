@@ -12,7 +12,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.date import DateTrigger
 
 from config import Config
-from app import keyboards as kb
+from bot import keyboards as kb
 
 dp = Dispatcher()
 bot = Bot(token=Config.BOT_TOKEN)
@@ -45,7 +45,6 @@ async def schedule_clear_state(user_id: int, state: FSMContext):
 
 @dp.message(CommandStart())
 async def start(message: Message):
-    uid = message.from_user.id
     await message.answer_photo(FSInputFile(path=r'static/Log.png'),
                                caption='Почему стоит выбрать VPN25?\n1. Мы шифруем весь трафик клиентов.\n2. Мы не '
                                        'сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
@@ -61,6 +60,7 @@ async def callback_handler(callback: CallbackQuery):
     data = callback.data
     message = callback.message
     if data == 'get_file':
+
         await message.answer_document(FSInputFile(r'static/Primer.conf', filename=f'{uid}.conf'))
         await message.answer('Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
                              'разделе "Проверить включен ли VPN" \nПокупка - VPN "Купить"',

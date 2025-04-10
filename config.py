@@ -15,3 +15,5 @@ class Config:
     OWNER_ID = os.getenv('OWNER_ID')
     GROUP_ID = os.getenv('GROUP_ID')
     BOT_TOKEN = os.getenv('BOT_TOKEN')
+    SHEET_ID = os.getenv('SHEET_ID')
+    GOOGLE_CREDENTIALS_JSON = os.getenv('GOOGLE_CREDENTIALS_JSON')

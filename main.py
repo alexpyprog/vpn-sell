@@ -1,7 +1,7 @@
 import asyncio
 import logging
 
-from app.handler import main
+from bot.handler import main
 
 
 if __name__ == '__main__':
