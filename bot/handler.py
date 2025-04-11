@@ -13,6 +13,8 @@ from apscheduler.triggers.date import DateTrigger
 
 from config import Config
 from bot import keyboards as kb
+from db import requests as rq
+from db.models import init_db
 
 dp = Dispatcher()
 bot = Bot(token=Config.BOT_TOKEN)
@@ -60,18 +62,44 @@ async def callback_handler(callback: CallbackQuery):
     data = callback.data
     message = callback.message
     if data == 'get_file':
-
+        username = message.from_user.username if message.from_user.username else message.from_user.full_name
+        await rq.create_or_update_user(uid, username)
         await message.answer_document(FSInputFile(r'static/Primer.conf', filename=f'{uid}.conf'))
+        await asyncio.sleep(5)
         await message.answer('Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
-                             'разделе "Проверить включен ли VPN" \nПокупка - VPN "Купить"',
+                             'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
                              reply_markup=kb.menu)
     elif data == 'install_instruction':
-        await message.answer('Скачиваем файл настроек .conf (это пример названия файла, который появляется, '
-                             'когда нужно сделать настройки, его название может меняться для каждого человаека) '
-                             '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
-                             'через которое будет работать VPN', reply_markup=kb.app_links)
-        await message.answer('')
+        await message.edit_text('Скачиваем файл настроек .conf (это пример названия файла, который появляется, '
+                                'когда нужно сделать настройки, его название может меняться для каждого человаека) '
+                                '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
+                                'через которое будет работать VPN', reply_markup=kb.app_links)
+    elif data == 'check_vpn':
+        days = await rq.get_subcription_days_left(uid)
+        text = f'Срок действия вашей подписки: {days} дней'
+        if days < 3:
+            text += ('\nСрок действия подписки меньще 3-х дней, рекомендуется продлить подписку во избежание '
+                     'отключения работы VPN')
+        await message.edit_text(text, reply_markup=kb.check_menu)
+    elif data == 'buy':
+        await message.edit_text('Способы оплаты:\n'
+                                '    - Оплата картой через Юkassа \n'
+                                '    - СБП\n'
+                                'Выбор подписки:\n'
+                                '    - 1 месяц — 200 рублей\n'
+                                '    - 3 месяца — 500 рублей\n'
+                                '    - 6 месяцев — 900 рублей',
+                                reply_markup=kb.pay_options)
+    elif data == 'back':
+        await message.edit_text('Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
+                                'разделе "Проверить включен ли VPN" \nПокупка - VPN "Купить"',
+                                reply_markup=kb.menu)
+    elif data.startswith('pay_'):
+        summ = int(data.split('_')[1])
+        await message.edit_text(f'Вы выбрали оплату {summ} рублей. Выберите, пожалуйста, способ оплаты:',
+                                reply_markup=kb.options)
 
 
 async def main():
+    await init_db()
     await dp.start_polling(bot)
