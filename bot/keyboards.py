@@ -37,8 +37,11 @@ pay_options = InlineKeyboardMarkup(inline_keyboard=[
     [InlineKeyboardButton(text='Назад', callback_data='back')]
 ])
 
-options = InlineKeyboardMarkup(inline_keyboard=[
-    [InlineKeyboardButton(text='Оплата картой - Юkassa', callback_data='pay_ykassa')],
-    [InlineKeyboardButton(text='СБП', callback_data='pay_sbp')],
-    [InlineKeyboardButton(text='Назад', callback_data='back')]
-])
+
+def options(summ):
+    markup = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text='Оплата картой - Юkassa', callback_data=f'ykassa_pay_{summ}')],
+        [InlineKeyboardButton(text='СБП', callback_data=f'sbp_pay_{summ}')],
+        [InlineKeyboardButton(text='Назад', callback_data='back')]
+    ])
+    return markup

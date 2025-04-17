@@ -7,7 +7,7 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import CommandStart, Command
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import StatesGroup, State
-from aiogram.types import Message, CallbackQuery, FSInputFile
+from aiogram.types import Message, CallbackQuery, FSInputFile, PreCheckoutQuery, LabeledPrice
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.date import DateTrigger
 
@@ -22,6 +22,11 @@ bot = Bot(token=Config.BOT_TOKEN)
 scheduler = AsyncIOScheduler()
 user_timers = {}
 users = {}
+
+
+@dp.pre_checkout_query()
+async def pre_checkout_handler(pre_checkout_query: PreCheckoutQuery):
+    await bot.answer_pre_checkout_query(pre_checkout_query.id, ok=True)
 
 
 async def schedule_clear_state(user_id: int, state: FSMContext):
@@ -53,6 +58,10 @@ async def start(message: Message):
                                        'VPN-сервисов.\n3. Отличная скорость и нет ограничений по трафику.')
     await message.answer('Чтобы вы смогли оценить наш VPN, даем вам бесплатный доступ на 1 день!',
                          reply_markup=kb.get_file)
+    await asyncio.sleep(5)
+    await message.answer('Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
+                         'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
+                         reply_markup=kb.menu)
 
 
 @dp.callback_query()
@@ -65,10 +74,6 @@ async def callback_handler(callback: CallbackQuery):
         username = message.from_user.username if message.from_user.username else message.from_user.full_name
         await rq.create_or_update_user(uid, username)
         await message.answer_document(FSInputFile(r'static/Primer.conf', filename=f'{uid}.conf'))
-        await asyncio.sleep(5)
-        await message.answer('Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
-                             'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
-                             reply_markup=kb.menu)
     elif data == 'install_instruction':
         await message.edit_text('Скачиваем файл настроек .conf (это пример названия файла, который появляется, '
                                 'когда нужно сделать настройки, его название может меняться для каждого человаека) '
@@ -82,13 +87,14 @@ async def callback_handler(callback: CallbackQuery):
                      'отключения работы VPN')
         await message.edit_text(text, reply_markup=kb.check_menu)
     elif data == 'buy':
-        await message.edit_text('Способы оплаты:\n'
-                                '    - Оплата картой через Юkassа \n'
-                                '    - СБП\n'
-                                'Выбор подписки:\n'
-                                '    - 1 месяц — 200 рублей\n'
-                                '    - 3 месяца — 500 рублей\n'
-                                '    - 6 месяцев — 900 рублей',
+        await message.edit_text('''Способы оплаты:
+    ✅ Оплата картой через Юkassа 
+    ✅ СБП
+
+Выбор подписки:
+    🔹 1 месяц — 200 рублей
+    🔹 3 месяца — 500 рублей
+    🔹 6 месяцев — 900 рублей''',
                                 reply_markup=kb.pay_options)
     elif data == 'back':
         await message.edit_text('Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
@@ -97,7 +103,20 @@ async def callback_handler(callback: CallbackQuery):
     elif data.startswith('pay_'):
         summ = int(data.split('_')[1])
         await message.edit_text(f'Вы выбрали оплату {summ} рублей. Выберите, пожалуйста, способ оплаты:',
-                                reply_markup=kb.options)
+                                reply_markup=kb.options(summ))
+    elif data.startswith('ykassa_pay_'):
+        summ = int(data.split('_')[2])
+        name, price = 'Оплата VPN', summ * 100
+        pr = [LabeledPrice(label=name, amount=int(price))]
+        description = f'Оплата VPN-сервиса на сумму {summ} рублей'
+        time_data = datetime.now().strftime('%Y-%m-%d %H-%M-%S')
+        pld = f'{callback.message.from_user.id}_{time_data}'
+        await callback.message.answer_invoice(title=name,
+                                              description=description,
+                                              payload=pld,
+                                              provider_token=Config.PROVIDER_TOKEN,
+                                              currency='RUB',
+                                              prices=pr)
 
 
 async def main():
