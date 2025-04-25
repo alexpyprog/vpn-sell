@@ -1,14 +1,12 @@
 import asyncio
-import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from aiogram import Bot, Dispatcher
-from aiogram.exceptions import TelegramBadRequest
-from aiogram.filters import CommandStart, Command
+from aiogram import Bot, Dispatcher, F
+from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import StatesGroup, State
 from aiogram.types import Message, CallbackQuery, FSInputFile, PreCheckoutQuery, LabeledPrice
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.date import DateTrigger
 
 from config import Config
@@ -98,17 +96,24 @@ async def callback_handler(callback: CallbackQuery):
                                 reply_markup=kb.pay_options)
     elif data == 'back':
         await message.edit_text('Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
-                                'разделе "Проверить включен ли VPN" \nПокупка - VPN "Купить"',
+                                'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
                                 reply_markup=kb.menu)
     elif data.startswith('pay_'):
         summ = int(data.split('_')[1])
+        if summ == 200:
+            days = 30
+        elif summ == 500:
+            days = 90
+        else:
+            days = 180
         await message.edit_text(f'Вы выбрали оплату {summ} рублей. Выберите, пожалуйста, способ оплаты:',
-                                reply_markup=kb.options(summ))
+                                reply_markup=kb.options(summ, days))
     elif data.startswith('ykassa_pay_'):
         summ = int(data.split('_')[2])
+        days = int(data.split('_')[3])
         name, price = 'Оплата VPN', summ * 100
         pr = [LabeledPrice(label=name, amount=int(price))]
-        description = f'Оплата VPN-сервиса на сумму {summ} рублей'
+        description = f'Оплата VPN-сервиса на {days} дней на сумму {summ} рублей'
         time_data = datetime.now().strftime('%Y-%m-%d %H-%M-%S')
         pld = f'{callback.message.from_user.id}_{time_data}'
         await callback.message.answer_invoice(title=name,
@@ -119,6 +124,65 @@ async def callback_handler(callback: CallbackQuery):
                                               prices=pr)
 
 
+@dp.message(F.successful_payment)
+async def successful_payment_handler(message: Message):
+    payment_info = message.successful_payment
+    await message.answer(f"Спасибо за покупку! Ваш платеж на сумму "
+                         f"{payment_info.total_amount / 100} {payment_info.currency} "
+                         f"был успешно обработан.")
+    summ = payment_info.total_amount / 100
+    if summ == 200:
+        days = 30
+    elif summ == 500:
+        days = 90
+    else:
+        days = 180
+    await rq.increase_subscription(message.from_user.id, days)
+    await message.answer(f'Ваша подписка продлена на {days} дней')
+    await bot.send_message(Config.GROUP_ID, f'Пользователь с id {message.from_user.id} '
+                                            f'оплатил подписку на {days} дней')
+
+
+async def check_all_users_subscription():
+    subscription_list = await rq.get_all_subscriptions()
+    for user in subscription_list:
+        uid = user[0]
+        if user[1] < 3:
+            await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
+                                                    'срок действия подписки меньше 3-х дней, оплата не внесена')
+            await bot.send_message(user[0], 'Здравствуйте, {name}!\n\n'
+                                            'Срок действия вашей подписки истекает через три дня, '
+                                            'рекомендуем её продлить.',
+                                   reply_markup=kb.pay_options)
+        elif user[1] == 0:
+            await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
+                                                    'срок действия подписки закончился, оплата не внесена')
+            await bot.send_message(user[0], 'Здравствуйте, {name}!\n\n'
+                                            'Срок действия вашей подписки истёк, рекомендуем её продлить.',
+                                   reply_markup=kb.pay_options)
+            await last_notification(user[0])
+
+
+async def last_notification(uid):
+    user = await bot.get_chat(uid)
+    name = user.full_name
+    text = f'''Здравствуйте, {name}!
+
+Срок действия вашей подписки закончился, для возобновления пользованием VPN, рекомендуем её подключить'''
+    scheduler.add_job(bot.send_message, DateTrigger(datetime.now() + timedelta(days=3)),
+                      args=[uid, text, None, None, None, None, None,
+                            None, None, None, None, None, kb.pay_options])
+
+
+def subscription_check():
+    trigger = CronTrigger(hour=12, minute=0)  # каждый день в 12:00
+    trigger_for_decrease = CronTrigger(hour=11, minute=59)
+    scheduler.add_job(rq.decrease_subscription, trigger_for_decrease)
+    scheduler.add_job(check_all_users_subscription, trigger)
+    scheduler.start()
+
+
 async def main():
     await init_db()
+    subscription_check()
     await dp.start_polling(bot)
