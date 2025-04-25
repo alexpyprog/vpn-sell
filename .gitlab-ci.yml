@@ -1,0 +1,11 @@
+include:
+  - project: 'docker/deploy/deploy-templates'
+    file:
+      - 'yaml/.gitlab-ci-set-variables.yml'
+      - 'yaml/.gitlab-ci-build.yml'
+      - 'yaml/.gitlab-ci-deploy.yml'
+
+stages:
+  - set-variables
+  - build
+  - deploy
