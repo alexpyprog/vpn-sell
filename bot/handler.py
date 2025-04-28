@@ -52,7 +52,7 @@ async def schedule_clear_state(user_id: int, state: FSMContext):
 @dp.message(CommandStart())
 async def start(message: Message):
     await message.answer_photo(FSInputFile(path=r'static/Log.png'),
-                               caption='Почему стоит выбрать  PN Байкал?\n1. Мы шифруем весь трафик клиентов.\n'
+                               caption='Почему стоит выбрать VPN Байкал?\n1. Мы шифруем весь трафик клиентов.\n'
                                        '2. Мы не сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
                                        'VPN-сервисов.\n3. Отличная скорость и нет ограничений по трафику.')
     await message.answer('Чтобы вы смогли оценить наш VPN, даем вам бесплатный доступ на 1 день!',
@@ -81,7 +81,11 @@ async def callback_handler(callback: CallbackQuery):
     elif data == 'check_vpn':
         days = await rq.get_subcription_days_left(uid)
         text = f'Срок действия вашей подписки: {days} дней'
-        if days < 3:
+        if days is None:
+            await message.edit_text('У вас нет активных подписок. Чтобы приобрести подписку, нажмите кнопку внизу',
+                                    reply_markup=kb.check_menu)
+            return
+        elif days < 3:
             text += ('\nСрок действия подписки меньще 3-х дней, рекомендуется продлить подписку во избежание '
                      'отключения работы VPN')
         await message.edit_text(text, reply_markup=kb.check_menu)
