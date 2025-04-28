@@ -81,7 +81,11 @@ async def callback_handler(callback: CallbackQuery):
     elif data == 'check_vpn':
         days = await rq.get_subcription_days_left(uid)
         text = f'Срок действия вашей подписки: {days} дней'
-        if days < 3:
+        if days is None:
+            await message.edit_text('У вас нет активных подписок. Чтобы приобрести подписку, нажмите кнопку внизу',
+                                    reply_markup=kb.check_menu)
+            return
+        elif days < 3:
             text += ('\nСрок действия подписки меньще 3-х дней, рекомендуется продлить подписку во избежание '
                      'отключения работы VPN')
         await message.edit_text(text, reply_markup=kb.check_menu)
