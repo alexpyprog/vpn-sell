@@ -1,6 +1,5 @@
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton
 
-
 delivery_option = ReplyKeyboardMarkup(keyboard=[
     [KeyboardButton(text='Доставка курьером'),
      KeyboardButton(text='Самовывоз')],
@@ -44,3 +43,8 @@ def options(summ, days):
         [InlineKeyboardButton(text='Назад', callback_data='back')]
     ])
     return markup
+
+
+back_to_menu = InlineKeyboardMarkup(inline_keyboard=[
+    [InlineKeyboardButton(text='Назад', callback_data='back')]
+])
