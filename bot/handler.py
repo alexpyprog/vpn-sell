@@ -52,7 +52,7 @@ async def schedule_clear_state(user_id: int, state: FSMContext):
 @dp.message(CommandStart())
 async def start(message: Message):
     await message.answer_photo(FSInputFile(path=r'static/Log.png'),
-                               caption='Почему стоит выбрать  PN Байкал?\n1. Мы шифруем весь трафик клиентов.\n'
+                               caption='Почему стоит выбрать VPN Байкал?\n1. Мы шифруем весь трафик клиентов.\n'
                                        '2. Мы не сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
                                        'VPN-сервисов.\n3. Отличная скорость и нет ограничений по трафику.')
     await message.answer('Чтобы вы смогли оценить наш VPN, даем вам бесплатный доступ на 1 день!',
