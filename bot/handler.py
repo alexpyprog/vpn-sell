@@ -20,6 +20,7 @@ bot = Bot(token=Config.BOT_TOKEN)
 scheduler = AsyncIOScheduler()
 user_timers = {}
 users = {}
+msg_ids = {}
 
 
 @dp.pre_checkout_query()
@@ -51,8 +52,8 @@ async def schedule_clear_state(user_id: int, state: FSMContext):
 @dp.message(CommandStart())
 async def start(message: Message):
     await message.answer_photo(FSInputFile(path=r'static/Log.png'),
-                               caption='Почему стоит выбрать VPN25?\n1. Мы шифруем весь трафик клиентов.\n2. Мы не '
-                                       'сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
+                               caption='Почему стоит выбрать  PN Байкал?\n1. Мы шифруем весь трафик клиентов.\n'
+                                       '2. Мы не сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
                                        'VPN-сервисов.\n3. Отличная скорость и нет ограничений по трафику.')
     await message.answer('Чтобы вы смогли оценить наш VPN, даем вам бесплатный доступ на 1 день!',
                          reply_markup=kb.get_file)
@@ -86,8 +87,7 @@ async def callback_handler(callback: CallbackQuery):
         await message.edit_text(text, reply_markup=kb.check_menu)
     elif data == 'buy':
         await message.edit_text('''Способы оплаты:
-    ✅ Оплата картой через Юkassа 
-    ✅ СБП
+    ✅ Оплата картой через Юkassа
 
 Выбор подписки:
     🔹 1 месяц — 200 рублей
@@ -95,6 +95,13 @@ async def callback_handler(callback: CallbackQuery):
     🔹 6 месяцев — 900 рублей''',
                                 reply_markup=kb.pay_options)
     elif data == 'back':
+        if uid not in msg_ids:
+            msg_ids[uid] = []
+        try:  # Удаление лишних сообщений
+            for msg_id in msg_ids[uid]:
+                await bot.delete_message(message.chat.id, msg_id)
+        except Exception as e:
+            print(f"Ошибка при удалении сообщений: {e}")
         await message.edit_text('Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
                                 'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
                                 reply_markup=kb.menu)
@@ -109,6 +116,7 @@ async def callback_handler(callback: CallbackQuery):
         await message.edit_text(f'Вы выбрали оплату {summ} рублей. Выберите, пожалуйста, способ оплаты:',
                                 reply_markup=kb.options(summ, days))
     elif data.startswith('ykassa_pay_'):
+        await message.delete()
         summ = int(data.split('_')[2])
         days = int(data.split('_')[3])
         name, price = 'Оплата VPN', summ * 100
@@ -116,12 +124,16 @@ async def callback_handler(callback: CallbackQuery):
         description = f'Оплата VPN-сервиса на {days} дней на сумму {summ} рублей'
         time_data = datetime.now().strftime('%Y-%m-%d %H-%M-%S')
         pld = f'{callback.message.from_user.id}_{time_data}'
-        await callback.message.answer_invoice(title=name,
-                                              description=description,
-                                              payload=pld,
-                                              provider_token=Config.PROVIDER_TOKEN,
-                                              currency='RUB',
-                                              prices=pr)
+        invoice = await callback.message.answer_invoice(title=name,
+                                                        description=description,
+                                                        payload=pld,
+                                                        provider_token=Config.PROVIDER_TOKEN,
+                                                        currency='RUB',
+                                                        prices=pr)
+        msg_ids[uid] = []
+        msg_ids[uid].append(invoice.message_id)
+        await message.answer('Вернуться в главное меню:',
+                             reply_markup=kb.back_to_menu)
 
 
 @dp.message(F.successful_payment)
