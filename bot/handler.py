@@ -165,14 +165,20 @@ async def callback_handler(callback: CallbackQuery):
                                             )
         msg_ids[uid] = []
         msg_ids[uid].append(invoice.message_id)
-        await message.answer('Вернуться в главное меню:',
-                             reply_markup=kb.back_to_menu)
+        back_msg = await message.answer('Вернуться в главное меню:',
+                                        reply_markup=kb.back_to_menu)
+        msg_ids[uid].append(back_msg.message_id)
 
 
 @dp.message(F.successful_payment)
 async def successful_payment_handler(message: Message):
     uid = message.from_user.id
     payment_info = message.successful_payment
+    try:  # Удаление лишних сообщений
+        for msg_id in msg_ids[uid]:
+            await bot.delete_message(message.chat.id, msg_id)
+    except Exception as e:
+        print(f"Ошибка при удалении сообщений: {e}")
     await message.answer(f"Спасибо за покупку! Ваш платеж на сумму "
                          f"{payment_info.total_amount / 100} {payment_info.currency} "
                          f"был успешно обработан.")
@@ -191,6 +197,10 @@ async def successful_payment_handler(message: Message):
     await message.answer(f'Ваша подписка продлена на {days} дней')
     await message.answer_document(document=FSInputFile(path=conf_path),
                                   caption='Вот ваш файл конфигурации для работы VPN')
+    await message.answer('Главное меню:\n'
+                         'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
+                         'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
+                         reply_markup=kb.menu)
     await bot.send_message(Config.GROUP_ID, f'Пользователь с id {message.from_user.id} '
                                             f'оплатил подписку на {days} дней')
 
