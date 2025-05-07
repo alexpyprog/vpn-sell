@@ -1,4 +1,5 @@
 import asyncio
+import json
 from datetime import datetime, timedelta
 
 from aiogram import Bot, Dispatcher, F
@@ -9,10 +10,11 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.date import DateTrigger
 
-from config import Config
+from config import Config, BASE_DIR
 from bot import keyboards as kb
 from db import requests as rq
 from db.models import init_db
+import bot.vpn_api as vpn
 
 dp = Dispatcher()
 bot = Bot(token=Config.BOT_TOKEN)
@@ -20,6 +22,7 @@ bot = Bot(token=Config.BOT_TOKEN)
 scheduler = AsyncIOScheduler()
 user_timers = {}
 users = {}
+user = {}
 msg_ids = {}
 
 
@@ -128,21 +131,54 @@ async def callback_handler(callback: CallbackQuery):
         description = f'Оплата VPN-сервиса на {days} дней на сумму {summ} рублей'
         time_data = datetime.now().strftime('%Y-%m-%d %H-%M-%S')
         pld = f'{callback.message.from_user.id}_{time_data}'
-        invoice = await callback.message.answer_invoice(title=name,
-                                                        description=description,
-                                                        payload=pld,
-                                                        provider_token=Config.PROVIDER_TOKEN,
-                                                        currency='RUB',
-                                                        prices=pr)
+        provider_data = {
+            'receipt': {
+                'customer': {
+                    'full_name': callback.from_user.full_name,
+                    # 'phone': user[uid]['phone'],
+                    # 'email': user[uid]['email']
+                },
+                'items': [
+                    {
+                        'description': description,
+                        'quantity': 1,
+                        'amount': {
+                            'value': price / 100,
+                            'currency': 'RUB'
+                        },
+                        "vat_code": 1,
+                        "payment_mode": "full_payment",
+                        "payment_subject": "commodity"
+                    }
+                ],
+                "tax_system_code": 1
+            }
+        }
+        invoice = await \
+            callback.message.answer_invoice(title=name,
+                                            description=description,
+                                            payload=pld,
+                                            provider_token=Config.PROVIDER_TOKEN,
+                                            currency='RUB',
+                                            prices=pr,
+                                            # provider_data=json.dumps(provider_data),
+                                            )
         msg_ids[uid] = []
         msg_ids[uid].append(invoice.message_id)
-        await message.answer('Вернуться в главное меню:',
-                             reply_markup=kb.back_to_menu)
+        back_msg = await message.answer('Вернуться в главное меню:',
+                                        reply_markup=kb.back_to_menu)
+        msg_ids[uid].append(back_msg.message_id)
 
 
 @dp.message(F.successful_payment)
 async def successful_payment_handler(message: Message):
+    uid = message.from_user.id
     payment_info = message.successful_payment
+    try:  # Удаление лишних сообщений
+        for msg_id in msg_ids[uid]:
+            await bot.delete_message(message.chat.id, msg_id)
+    except Exception as e:
+        print(f"Ошибка при удалении сообщений: {e}")
     await message.answer(f"Спасибо за покупку! Ваш платеж на сумму "
                          f"{payment_info.total_amount / 100} {payment_info.currency} "
                          f"был успешно обработан.")
@@ -153,8 +189,18 @@ async def successful_payment_handler(message: Message):
         days = 90
     else:
         days = 180
+
+    await vpn.create_vpn_user(uid)
+    cid = await vpn.get_client_id(str(uid))
+    conf_path = await vpn.download_config(str(uid), cid)
     await rq.increase_subscription(message.from_user.id, days)
     await message.answer(f'Ваша подписка продлена на {days} дней')
+    await message.answer_document(document=FSInputFile(path=conf_path),
+                                  caption='Вот ваш файл конфигурации для работы VPN')
+    await message.answer('Главное меню:\n'
+                         'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
+                         'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
+                         reply_markup=kb.menu)
     await bot.send_message(Config.GROUP_ID, f'Пользователь с id {message.from_user.id} '
                                             f'оплатил подписку на {days} дней')
 
