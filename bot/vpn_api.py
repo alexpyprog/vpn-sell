@@ -6,7 +6,7 @@ import asyncio
 BASE_URL = 'http://91.196.34.46:51821'
 
 
-async def _get_session():
+async def __get_session():
     url = 'http://91.196.34.46:51821/api/session'
     payload = {
         'password': 'hr67jwH6S365'
@@ -21,7 +21,7 @@ async def _get_session():
 
 
 async def create_vpn_user(user_id: int):
-    s_id = await _get_session()
+    s_id = await __get_session()
     url = f"{BASE_URL}/api/wireguard/client"
     payload = {"name": f"{user_id}"}
     headers = {
@@ -35,10 +35,10 @@ async def create_vpn_user(user_id: int):
             print(result)
 
 
-async def get_clients():
+async def __get_clients():
     url = f"{BASE_URL}/api/wireguard/client"
     async with aiohttp.ClientSession() as session:
-        s_id = await _get_session()
+        s_id = await __get_session()
         headers = {
             "Content-Type": "application/json",
             "Cookie": f'{s_id}'
@@ -49,7 +49,7 @@ async def get_clients():
 
 
 async def get_client_id(name: str):
-    clients = await get_clients()
+    clients = await __get_clients()
     for c in clients:
         if c['name'] == name:
             client_id = c['id']
@@ -59,7 +59,7 @@ async def get_client_id(name: str):
 async def download_config(name, cid: str):
     url = f"{BASE_URL}/api/wireguard/client/{cid}/configuration"
     async with aiohttp.ClientSession() as session:
-        s_id = await _get_session()
+        s_id = await __get_session()
         headers = {
             "Content-Type": "application/json",
             "Cookie": f'{s_id}'
@@ -74,11 +74,7 @@ async def download_config(name, cid: str):
                 with open(filename, "wb") as f:
                     f.write(config_data)
                 print(f"✅ Конфиг сохранён в файл {filename}")
+                return filename
             else:
                 text = await resp.text()
                 print(f"❌ Ошибка скачивания конфига: {resp.status}\n{text}")
-
-
-asyncio.run(create_vpn_user(6651642973))
-client = asyncio.run(get_client_id('6651642973'))
-asyncio.run(download_config('6651642973', client))  # client is the id of the client
