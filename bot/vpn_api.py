@@ -17,6 +17,7 @@ async def __get_session():
     async with aiohttp.ClientSession() as session:
         async with session.post(url, json=payload, headers=headers) as response:
             session_cookie = response.headers.get('Set-Cookie').split(';')[0]
+            # print(session_cookie)
             return session_cookie
 
 
@@ -31,8 +32,9 @@ async def create_vpn_user(user_id: int):
 
     async with aiohttp.ClientSession() as session:
         async with session.post(url, json=payload, headers=headers) as response:
+            # print(response)
             result = await response.json()
-            print(result)
+            return result
 
 
 async def __get_clients():
@@ -78,3 +80,9 @@ async def download_config(name, cid: str):
             else:
                 text = await resp.text()
                 print(f"❌ Ошибка скачивания конфига: {resp.status}\n{text}")
+
+
+if __name__ == '__main__':
+    vpn_user = asyncio.run(create_vpn_user(694693497))
+    client_id = asyncio.run(get_client_id('694693497'))
+    asyncio.run(download_config('694693497', client_id))
