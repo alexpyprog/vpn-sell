@@ -65,14 +65,19 @@ async def schedule_clear_state(user_id: int, state: FSMContext):
 async def start(message: Message):
     uid = message.from_user.id
     username = message.from_user.username if message.from_user.username else message.from_user.full_name
+    await vpn.create_vpn_user(uid)
+    cid = await vpn.get_client_id(str(uid))
+    conf_path = await vpn.download_config(str(uid), cid)
     await rq.create_or_update_user(uid, username)
     await message.answer_photo(FSInputFile(path=r'static/Log.png'),
                                caption='Почему стоит выбрать VPN Байкал?\n1. Мы шифруем весь трафик клиентов.\n'
                                        '2. Мы не сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
                                        'VPN-сервисов.\n3. Отличная скорость и нет ограничений по трафику.')
-    await message.answer('Чтобы вы смогли оценить наш VPN, даем вам бесплатный доступ на 1 день!',
-                         reply_markup=kb.get_file)
-    await asyncio.sleep(5)
+    await message.answer_document(document=FSInputFile(path=conf_path),
+                                  caption='Чтобы вы смогли оценить наш VPN, даем вам бесплатный доступ на 1 день!\n'
+                                          'Вот ваш файл конфигурации для работы VPN. '
+                                          'До оплаты он будет работать 1 день. Как только вы оплатите, работа этой '
+                                          'конфигурации будет продлена')
     await message.answer('Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
                          'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
                          reply_markup=kb.menu)
@@ -248,13 +253,8 @@ async def successful_payment_handler(message: Message):
         days = 90
     else:
         days = 180
-    await vpn.create_vpn_user(uid)
-    cid = await vpn.get_client_id(str(uid))
-    conf_path = await vpn.download_config(str(uid), cid)
     await rq.increase_subscription(message.from_user.id, days)
-    await message.answer(f'Ваша подписка продлена на {days} дней')
-    await message.answer_document(document=FSInputFile(path=conf_path),
-                                  caption='Вот ваш файл конфигурации для работы VPN')
+    await message.answer(f'Ваша подписка продлена на {days} дней.')
     await message.answer('Главное меню:\n'
                          'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
                          'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
@@ -265,22 +265,22 @@ async def successful_payment_handler(message: Message):
 
 async def check_all_users_subscription():
     subscription_list = await rq.get_all_subscriptions()
-    for user in subscription_list:
-        uid = user[0]
-        if user[1] < 3:
+    for user_ in subscription_list:
+        uid = user_[0]
+        if user_[1] < 3:
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки меньше 3-х дней, оплата не внесена')
-            await bot.send_message(user[0], f'Здравствуйте!\n\n'
-                                            'Срок действия вашей подписки истекает через три дня, '
-                                            'рекомендуем её продлить.',
+            await bot.send_message(user_[0], f'Здравствуйте!\n\n'
+                                             'Срок действия вашей подписки истекает через три дня, '
+                                             'рекомендуем её продлить.',
                                    reply_markup=kb.pay_options)
-        elif user[1] == 0:
+        elif user_[1] == 0:
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки закончился, оплата не внесена')
-            await bot.send_message(user[0], 'Здравствуйте!\n\n'
-                                            'Срок действия вашей подписки истёк, рекомендуем её продлить.',
+            await bot.send_message(user_[0], 'Здравствуйте!\n\n'
+                                             'Срок действия вашей подписки истёк, рекомендуем её продлить.',
                                    reply_markup=kb.pay_options)
-            await last_notification(user[0])
+            await last_notification(user_[0])
 
 
 async def last_notification(uid):
