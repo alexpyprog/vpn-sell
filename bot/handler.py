@@ -10,7 +10,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.date import DateTrigger
 
-from config import Config, BASE_DIR
+from config import Config
 from bot import keyboards as kb
 from db import requests as rq
 from db.models import init_db
@@ -54,6 +54,9 @@ async def schedule_clear_state(user_id: int, state: FSMContext):
 
 @dp.message(CommandStart())
 async def start(message: Message):
+    uid = message.from_user.id
+    username = message.from_user.username if message.from_user.username else message.from_user.full_name
+    await rq.create_or_update_user(uid, username)
     await message.answer_photo(FSInputFile(path=r'static/Log.png'),
                                caption='Почему стоит выбрать VPN Байкал?\n1. Мы шифруем весь трафик клиентов.\n'
                                        '2. Мы не сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
@@ -73,8 +76,6 @@ async def callback_handler(callback: CallbackQuery):
     data = callback.data
     message = callback.message
     if data == 'get_file':
-        username = message.from_user.username if message.from_user.username else message.from_user.full_name
-        await rq.create_or_update_user(uid, username)
         await message.answer_document(FSInputFile(r'static/Primer.conf', filename=f'{uid}.conf'))
     elif data == 'install_instruction':
         await message.edit_text('Скачиваем файл настроек .conf (это пример названия файла, который появляется, '
@@ -130,7 +131,7 @@ async def callback_handler(callback: CallbackQuery):
         pr = [LabeledPrice(label=name, amount=int(price))]
         description = f'Оплата VPN-сервиса на {days} дней на сумму {summ} рублей'
         time_data = datetime.now().strftime('%Y-%m-%d %H-%M-%S')
-        pld = f'{callback.message.from_user.id}_{time_data}'
+        pld = f'{callback.from_user.id}_{time_data}'
         provider_data = {
             'receipt': {
                 'customer': {
@@ -189,7 +190,6 @@ async def successful_payment_handler(message: Message):
         days = 90
     else:
         days = 180
-
     await vpn.create_vpn_user(uid)
     cid = await vpn.get_client_id(str(uid))
     conf_path = await vpn.download_config(str(uid), cid)
@@ -212,14 +212,14 @@ async def check_all_users_subscription():
         if user[1] < 3:
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки меньше 3-х дней, оплата не внесена')
-            await bot.send_message(user[0], 'Здравствуйте, {name}!\n\n'
+            await bot.send_message(user[0], f'Здравствуйте!\n\n'
                                             'Срок действия вашей подписки истекает через три дня, '
                                             'рекомендуем её продлить.',
                                    reply_markup=kb.pay_options)
         elif user[1] == 0:
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки закончился, оплата не внесена')
-            await bot.send_message(user[0], 'Здравствуйте, {name}!\n\n'
+            await bot.send_message(user[0], 'Здравствуйте!\n\n'
                                             'Срок действия вашей подписки истёк, рекомендуем её продлить.',
                                    reply_markup=kb.pay_options)
             await last_notification(user[0])
