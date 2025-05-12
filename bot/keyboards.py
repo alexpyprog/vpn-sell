@@ -1,11 +1,5 @@
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton
 
-delivery_option = ReplyKeyboardMarkup(keyboard=[
-    [KeyboardButton(text='Доставка курьером'),
-     KeyboardButton(text='Самовывоз')],
-], one_time_keyboard=True, resize_keyboard=True,
-    input_field_placeholder='Выберите, как получить заказ:')
-
 menu = InlineKeyboardMarkup(inline_keyboard=[
     [InlineKeyboardButton(text='Как подключить', callback_data='install_instruction'),
      InlineKeyboardButton(text='Проверить срок подключения', callback_data='check_vpn')],
