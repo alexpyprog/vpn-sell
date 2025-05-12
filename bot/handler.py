@@ -3,6 +3,7 @@ import json
 from datetime import datetime, timedelta
 
 from aiogram import Bot, Dispatcher, F
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, CallbackQuery, FSInputFile, PreCheckoutQuery, LabeledPrice
@@ -78,10 +79,21 @@ async def callback_handler(callback: CallbackQuery):
     if data == 'get_file':
         await message.answer_document(FSInputFile(r'static/Primer.conf', filename=f'{uid}.conf'))
     elif data == 'install_instruction':
-        await message.edit_text('Скачиваем файл настроек .conf (это пример названия файла, который появляется, '
-                                'когда нужно сделать настройки, его название может меняться для каждого человаека) '
-                                '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
-                                'через которое будет работать VPN', reply_markup=kb.app_links)
+        if uid not in msg_ids:
+            msg_ids[uid] = []
+        msg1 = await message.edit_text(
+            'Скачиваем файл настроек .conf (это пример названия файла, который появляется, '
+            'когда нужно сделать настройки, его название может меняться для каждого человека)'
+            '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
+            'через которое будет работать VPN', reply_markup=kb.app_links)
+        msg2 = await message.answer('''1. Открыть WireGuard.
+2. Нажать "Добавить туннель" через файл настроек. add-tunnel.jpg
+3. Выбрать файл `ID клиентаPrimer.conf` (название изменяется в зависимости от пользователя). add-conf.jpg, pick.jpg (это пример выбора файла с настройками)
+4. Разрешить добавление конфигураций.
+5. Готово
+6. Закрепить ярлык WireGuard в панели быстрого доступа.''', reply_markup=kb.back_to_menu)
+        msg_ids[uid].append(msg1.message_id)
+        msg_ids[uid].append(msg2.message_id)
     elif data == 'check_vpn':
         days = await rq.get_subcription_days_left(uid)
         text = f'Срок действия вашей подписки: {days} дней'
@@ -110,9 +122,16 @@ async def callback_handler(callback: CallbackQuery):
                 await bot.delete_message(message.chat.id, msg_id)
         except Exception as e:
             print(f"Ошибка при удалении сообщений: {e}")
-        await message.edit_text('Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
-                                'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
-                                reply_markup=kb.menu)
+        try:
+            await message.edit_text(
+                'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
+                'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
+                reply_markup=kb.menu)
+        except TelegramBadRequest:
+            await message.answer(
+                'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
+                'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
+                reply_markup=kb.menu)
     elif data.startswith('pay_'):
         summ = int(data.split('_')[1])
         if summ == 200:

@@ -20,8 +20,7 @@ app_links = InlineKeyboardMarkup(inline_keyboard=[
     [InlineKeyboardButton(text='Установить WireGuard для IOS',
                           url='https://apps.apple.com/us/app/wireguard/id1441195209')],
     [InlineKeyboardButton(text='Установить WireGuard для Android',
-                          url='https://play.google.com/store/apps/details?id=com.wireguard.android')],
-    [InlineKeyboardButton(text='Назад', callback_data='back')]
+                          url='https://play.google.com/store/apps/details?id=com.wireguard.android')]
 ])
 
 check_menu = InlineKeyboardMarkup(inline_keyboard=[
