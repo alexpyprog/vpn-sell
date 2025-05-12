@@ -1,11 +1,13 @@
 import asyncio
 import json
+import re
 from datetime import datetime, timedelta
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import StatesGroup, State
 from aiogram.types import Message, CallbackQuery, FSInputFile, PreCheckoutQuery, LabeledPrice
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -25,6 +27,12 @@ user_timers = {}
 users = {}
 user = {}
 msg_ids = {}
+
+
+class Reg(StatesGroup):
+    phone_number = State()
+    email = State()
+    username = State()
 
 
 @dp.pre_checkout_query()
@@ -71,7 +79,7 @@ async def start(message: Message):
 
 
 @dp.callback_query()
-async def callback_handler(callback: CallbackQuery):
+async def callback_handler(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     uid = callback.from_user.id
     data = callback.data
@@ -106,14 +114,9 @@ async def callback_handler(callback: CallbackQuery):
                      'отключения работы VPN')
         await message.edit_text(text, reply_markup=kb.check_menu)
     elif data == 'buy':
-        await message.edit_text('''Способы оплаты:
-    ✅ Оплата картой через Юkassа
-
-Выбор подписки:
-    🔹 1 месяц — 200 рублей
-    🔹 3 месяца — 500 рублей
-    🔹 6 месяцев — 900 рублей''',
-                                reply_markup=kb.pay_options)
+        await message.answer('Перед тем, как перейти к оплате, вам необходимо зарегистрироваться. '
+                             'Для начала, введите номер телефона по форме +79990000000:')
+        await state.set_state(Reg.phone_number)
     elif data == 'back':
         if uid not in msg_ids:
             msg_ids[uid] = []
@@ -155,8 +158,8 @@ async def callback_handler(callback: CallbackQuery):
             'receipt': {
                 'customer': {
                     'full_name': callback.from_user.full_name,
-                    # 'phone': user[uid]['phone'],
-                    # 'email': user[uid]['email']
+                    'phone': user[uid]['phone'],
+                    'email': user[uid]['email']
                 },
                 'items': [
                     {
@@ -181,13 +184,49 @@ async def callback_handler(callback: CallbackQuery):
                                             provider_token=Config.PROVIDER_TOKEN,
                                             currency='RUB',
                                             prices=pr,
-                                            # provider_data=json.dumps(provider_data),
+                                            provider_data=json.dumps(provider_data),
                                             )
         msg_ids[uid] = []
         msg_ids[uid].append(invoice.message_id)
         back_msg = await message.answer('Вернуться в главное меню:',
                                         reply_markup=kb.back_to_menu)
         msg_ids[uid].append(back_msg.message_id)
+
+
+@dp.message(Reg.phone_number)
+async def phone_number_handler(message: Message, state: FSMContext):
+    phone_num = message.text
+    phone_pattern = re.compile(r"^\+7\d{10}$")
+    if not phone_pattern.match(phone_num):
+        await message.answer("❌ Некорректный номер телефона. Попробуйте ещё раз.")
+        return
+    user[message.from_user.id] = {
+        'phone': phone_num,
+        'email': None
+    }
+    await message.answer('Теперь введите ваш email:')
+    await state.set_state(Reg.email)
+
+
+@dp.message(Reg.email)
+async def email_handler(message: Message, state: FSMContext):
+    email = message.text
+    await state.clear()
+    email_pattern = re.compile(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+
+    if not email_pattern.match(email):
+        await message.answer("❌ Некорректный email. Попробуйте ещё раз.")
+        return
+    user[message.from_user.id]['email'] = email
+    await message.answer('Спасибо! Теперь мы можем перейти к оплате\n'
+                         '''Способы оплаты:
+✅ Оплата картой через Юkassа
+
+Выбор подписки:
+    🔹 1 месяц — 200 рублей
+    🔹 3 месяца — 500 рублей
+    🔹 6 месяцев — 900 рублей''',
+                         reply_markup=kb.pay_options)
 
 
 @dp.message(F.successful_payment)
