@@ -19,6 +19,7 @@ from bot import keyboards as kb
 from db import requests as rq
 from db.models import init_db
 import bot.vpn_api as vpn
+from bot.file_logger import CustomLogger
 
 dp = Dispatcher()
 bot = Bot(token=Config.BOT_TOKEN)
@@ -28,6 +29,7 @@ user_timers = {}
 users = {}
 user = {}
 msg_ids = {}
+logger = CustomLogger(source="bot_log")
 
 
 class Reg(StatesGroup):
@@ -57,7 +59,7 @@ async def schedule_clear_state(user_id: int, state: FSMContext):
         except asyncio.CancelledError:
             pass  # Таймер отменён, игнорируем ошибку
         except Exception as e:
-            print(f"Ошибка в таймере для {user_id}: {e}")
+            logger.error(f"Ошибка в таймере для {user_id}: {e}")
 
     user_timers[user_id] = asyncio.create_task(timer())
 
@@ -129,10 +131,9 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
         if uid not in msg_ids:
             msg_ids[uid] = []
         try:  # Удаление лишних сообщений
-            for msg_id in msg_ids[uid]:
-                await bot.delete_message(message.chat.id, msg_id)
+            await bot.delete_messages(message.chat.id, msg_ids[uid])
         except Exception as e:
-            print(f"Ошибка при удалении сообщений: {e}")
+            logger.error(f"Ошибка при удалении сообщений: {e}")
         try:
             await message.edit_text(
                 'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
@@ -245,7 +246,7 @@ async def successful_payment_handler(message: Message):
         for msg_id in msg_ids[uid]:
             await bot.delete_message(message.chat.id, msg_id)
     except Exception as e:
-        print(f"Ошибка при удалении сообщений: {e}")
+        logger.error(f"Ошибка при удалении сообщений: {e}")
     await message.answer(f"Спасибо за покупку! Ваш платеж на сумму "
                          f"{payment_info.total_amount / 100} {payment_info.currency} "
                          f"был успешно обработан.")
