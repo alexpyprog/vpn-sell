@@ -100,8 +100,8 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
             '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
             'через которое будет работать VPN', reply_markup=kb.app_links)
         msg2 = await message.answer('''1. Открыть WireGuard.
-2. Нажать "Добавить туннель" через файл настроек. add-tunnel.jpg
-3. Выбрать файл `ID клиентаPrimer.conf` (название изменяется в зависимости от пользователя). add-conf.jpg, pick.jpg (это пример выбора файла с настройками)
+2. Нажать "Добавить туннель" через файл настроек.
+3. Выбрать файл.
 4. Разрешить добавление конфигураций.
 5. Готово
 6. Закрепить ярлык WireGuard в панели быстрого доступа.''', reply_markup=kb.back_to_menu)
