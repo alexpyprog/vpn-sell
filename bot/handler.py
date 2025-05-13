@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import re
 from datetime import datetime, timedelta
 
@@ -13,7 +14,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.date import DateTrigger
 
-from config import Config
+from config import Config, BASE_DIR
 from bot import keyboards as kb
 from db import requests as rq
 from db.models import init_db
@@ -94,17 +95,19 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
     elif data == 'install_instruction':
         if uid not in msg_ids:
             msg_ids[uid] = []
-        msg1 = await message.edit_text(
+        await message.edit_text(
             'Скачиваем файл настроек .conf (это пример названия файла, который появляется, '
             'когда нужно сделать настройки, его название может меняться для каждого человека)'
             '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
             'через которое будет работать VPN', reply_markup=kb.app_links)
-        msg2 = await message.answer('''1. Открыть WireGuard.
+        msg2 = await message.answer_video(FSInputFile(path=os.path.join(BASE_DIR, 'static', 'instruction.mp4')),
+                                          caption='''1. Открыть WireGuard.
 2. Нажать "Добавить туннель" через файл настроек.
 3. Выбрать файл.
 4. Разрешить добавление конфигураций.
 5. Готово
-6. Закрепить ярлык WireGuard в панели быстрого доступа.''', reply_markup=kb.back_to_menu)
+6. Закрепить ярлык WireGuard в панели быстрого доступа.''',
+                                          reply_markup=kb.back_to_menu)
         msg_ids[uid].append(message.message_id)
         msg_ids[uid].append(msg2.message_id)
     elif data == 'check_vpn':
@@ -303,7 +306,7 @@ def subscription_check():
 
 
 @dp.message()
-async def handle_message(message: Message):         # Удаление непредвиденных сообщений, отправленных пользователем
+async def handle_message(message: Message):  # Удаление непредвиденных сообщений, отправленных пользователем
     await message.delete()
 
 
