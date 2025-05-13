@@ -259,7 +259,7 @@ async def successful_payment_handler(message: Message):
                          'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
                          'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
                          reply_markup=kb.menu)
-    await bot.send_message(Config.GROUP_ID, f'Пользователь с id {message.from_user.id} '
+    await bot.send_message(Config.GROUP_ID, f'Пользователь с id {uid} '
                                             f'оплатил подписку на {days} дней')
 
 
@@ -284,8 +284,8 @@ async def check_all_users_subscription():
 
 
 async def last_notification(uid):
-    user = await bot.get_chat(uid)
-    name = user.full_name
+    user_ = await bot.get_chat(uid)
+    name = user_.full_name
     text = f'''Здравствуйте, {name}!
 
 Срок действия вашей подписки закончился, для возобновления пользованием VPN, рекомендуем её подключить'''
@@ -300,6 +300,11 @@ def subscription_check():
     scheduler.add_job(rq.decrease_subscription, trigger_for_decrease)
     scheduler.add_job(check_all_users_subscription, trigger)
     scheduler.start()
+
+
+@dp.message()
+async def handle_message(message: Message):         # Удаление непредвиденных сообщений, отправленных пользователем
+    await message.delete()
 
 
 async def main():
