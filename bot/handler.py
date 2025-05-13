@@ -105,7 +105,7 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
 4. Разрешить добавление конфигураций.
 5. Готово
 6. Закрепить ярлык WireGuard в панели быстрого доступа.''', reply_markup=kb.back_to_menu)
-        msg_ids[uid].append(msg1.message_id)
+        msg_ids[uid].append(message.message_id)
         msg_ids[uid].append(msg2.message_id)
     elif data == 'check_vpn':
         days = await rq.get_subcription_days_left(uid)
