@@ -12,6 +12,7 @@ else:
 
 
 class Config:
+    LOG_ROTATE_DAYS = 1
     OWNER_ID = os.getenv('OWNER_ID')
     GROUP_ID = os.getenv('GROUP_ID')
     BOT_TOKEN = os.getenv('BOT_TOKEN')
