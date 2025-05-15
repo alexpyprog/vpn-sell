@@ -68,7 +68,8 @@ async def schedule_clear_state(user_id: int, state: FSMContext):
 async def start(message: Message):
     uid = message.from_user.id
     username = message.from_user.username if message.from_user.username else message.from_user.full_name
-    await vpn.create_vpn_user(uid)
+    if not await vpn.get_client_id(str(uid)):
+        await vpn.create_vpn_user(uid)
     cid = await vpn.get_client_id(str(uid))
     conf_path = await vpn.download_config(str(uid), cid)
     await rq.create_or_update_user(uid, username)
