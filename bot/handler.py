@@ -77,13 +77,14 @@ async def start(message: Message):
                                        '2. Мы не сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
                                        'VPN-сервисов.\n3. Отличная скорость и нет ограничений по трафику.')
     await message.answer_document(document=FSInputFile(path=conf_path),
-                                  caption='Чтобы вы смогли оценить наш VPN, даем вам бесплатный доступ на 1 день!\n'
+                                  caption='Чтобы вы смогли оценить наш VPN, '
+                                          'даем вам бесплатный доступ на 1 день!\n'
                                           'Вот ваш файл конфигурации для работы VPN. '
-                                          'До оплаты он будет работать 1 день. Как только вы оплатите, работа этой '
-                                          'конфигурации будет продлена')
-    await message.answer('Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
-                         'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
-                         reply_markup=kb.menu)
+                                          'До оплаты он будет работать 1 день. '
+                                          'Как только вы оплатите, работа этой '
+                                          'конфигурации будет продлена',
+                                  reply_markup=kb.menu)
+    # msg_ids[uid] = [msg.message_id]
 
 
 @dp.callback_query()
@@ -97,11 +98,18 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
     elif data == 'install_instruction':
         if uid not in msg_ids:
             msg_ids[uid] = []
-        await message.edit_text(
-            'Скачиваем файл настроек .conf (это пример названия файла, который появляется, '
-            'когда нужно сделать настройки, его название может меняться для каждого человека)'
-            '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
-            'через которое будет работать VPN', reply_markup=kb.app_links)
+        try:
+            await message.edit_caption(
+                caption='Скачиваем файл настроек .conf (это пример названия файла, который появляется, '
+                        'когда нужно сделать настройки, его название может меняться для каждого человека)'
+                        '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
+                        'через которое будет работать VPN', reply_markup=kb.app_links)
+        except TelegramBadRequest:
+            await message.edit_text(
+                'Скачиваем файл настроек .conf (это пример названия файла, который появляется, '
+                'когда нужно сделать настройки, его название может меняться для каждого человека)'
+                '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
+                'через которое будет работать VPN', reply_markup=kb.app_links)
         msg2 = await message.answer_video(FSInputFile(path=os.path.join(BASE_DIR, 'static', 'instruction.mp4')),
                                           caption='''1. Открыть WireGuard.
 2. Нажать "Добавить туннель" через файл настроек.
@@ -116,16 +124,24 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
         days = await rq.get_subcription_days_left(uid)
         text = f'Срок действия вашей подписки: {days} дней'
         if days is None:
-            await message.edit_text('У вас нет активных подписок. Чтобы приобрести подписку, нажмите кнопку внизу',
-                                    reply_markup=kb.check_menu)
+            await message.edit_caption(caption='У вас нет активных подписок. Чтобы приобрести подписку, '
+                                               'нажмите кнопку внизу',
+                                       reply_markup=kb.check_menu)
             return
         elif days < 3:
             text += ('\nСрок действия подписки меньще 3-х дней, рекомендуется продлить подписку во избежание '
                      'отключения работы VPN')
-        await message.edit_text(text, reply_markup=kb.check_menu)
+        try:
+            await message.edit_caption(caption=text, reply_markup=kb.check_menu)
+        except TelegramBadRequest:
+            await message.edit_text(text, reply_markup=kb.check_menu)
     elif data == 'buy':
-        await message.answer('Перед тем, как перейти к оплате, вам необходимо зарегистрироваться. '
-                             'Для начала, введите номер телефона по форме +79990000000:')
+        try:
+            await message.edit_caption(caption='Перед тем, как перейти к оплате, вам необходимо зарегистрироваться. '
+                                               'Для начала, введите номер телефона по форме +79990000000:')
+        except TelegramBadRequest:
+            await message.edit_text('Перед тем, как перейти к оплате, вам необходимо зарегистрироваться. '
+                                    'Для начала, введите номер телефона по форме +79990000000:')
         await state.set_state(Reg.phone_number)
     elif data == 'back':
         if uid not in msg_ids:
@@ -241,6 +257,7 @@ async def email_handler(message: Message, state: FSMContext):
 @dp.message(F.successful_payment)
 async def successful_payment_handler(message: Message):
     uid = message.from_user.id
+    await vpn.enable(uid)
     payment_info = message.successful_payment
     try:  # Удаление лишних сообщений
         for msg_id in msg_ids[uid]:
@@ -258,6 +275,9 @@ async def successful_payment_handler(message: Message):
     else:
         days = 180
     await rq.increase_subscription(message.from_user.id, days)
+    cid = await vpn.get_client_id(str(uid))
+    conf_path = await vpn.download_config(str(uid), cid)
+    await message.answer_document(document=FSInputFile(path=conf_path))
     await message.answer(f'Ваша подписка продлена на {days} дней.')
     await message.answer('Главное меню:\n'
                          'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
@@ -279,11 +299,13 @@ async def check_all_users_subscription():
                                              'рекомендуем её продлить.',
                                    reply_markup=kb.pay_options)
         elif user_[1] == 0:
+            await vpn.disable(uid)
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки закончился, оплата не внесена')
             await bot.send_message(user_[0], 'Здравствуйте!\n\n'
                                              'Срок действия вашей подписки истёк, рекомендуем её продлить.',
                                    reply_markup=kb.pay_options)
+
             await last_notification(user_[0])
 
 
