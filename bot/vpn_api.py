@@ -22,19 +22,23 @@ async def __get_session():
 
 
 async def create_vpn_user(user_id: int):
-    s_id = await __get_session()
-    url = f"{BASE_URL}/api/wireguard/client"
-    payload = {"name": f"{user_id}"}
-    headers = {
-        "Content-Type": "application/json",
-        "Cookie": f'{s_id}'
-    }
+    client_id = await get_client_id(str(user_id))
+    if client_id:
+        return client_id
+    else:
+        s_id = await __get_session()
+        url = f"{BASE_URL}/api/wireguard/client"
+        payload = {"name": f"{user_id}"}
+        headers = {
+            "Content-Type": "application/json",
+            "Cookie": f'{s_id}'
+        }
 
-    async with aiohttp.ClientSession() as session:
-        async with session.post(url, json=payload, headers=headers) as response:
-            # print(response)
-            result = await response.json()
-            return result
+        async with aiohttp.ClientSession() as session:
+            async with session.post(url, json=payload, headers=headers) as response:
+                # print(response)
+                result = await response.json()
+                return result
 
 
 async def __get_clients():
@@ -52,10 +56,12 @@ async def __get_clients():
 
 async def get_client_id(name: str):
     clients = await __get_clients()
+    client_id = None
     for c in clients:
         if c['name'] == name:
             client_id = c['id']
-            return client_id
+            break
+    return client_id
 
 
 async def download_config(name, cid: str):
