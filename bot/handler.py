@@ -14,6 +14,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.date import DateTrigger
 
+from bot.google_api import send_user_info, change_user_info
 from config import Config, BASE_DIR
 from bot import keyboards as kb
 from db import requests as rq
@@ -283,6 +284,10 @@ async def successful_payment_handler(message: Message):
                          'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
                          'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
                          reply_markup=kb.menu)
+    date = datetime.now().strftime('%Y-%m-%d')
+    name = message.from_user.full_name
+    info = [date, uid, name, uid, 'Оплачен']
+    await send_user_info(info)
     await bot.send_message(Config.GROUP_ID, f'Пользователь с id {uid} '
                                             f'оплатил подписку на {days} дней')
 
@@ -300,13 +305,13 @@ async def check_all_users_subscription():
                                    reply_markup=kb.pay_options)
         elif user_[1] == 0:
             await vpn.disable(uid)
+            await change_user_info({"tg_id": uid})
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки закончился, оплата не внесена')
-            await bot.send_message(user_[0], 'Здравствуйте!\n\n'
-                                             'Срок действия вашей подписки истёк, рекомендуем её продлить.',
+            await bot.send_message(uid, 'Здравствуйте!\n\n'
+                                        'Срок действия вашей подписки истёк, рекомендуем её продлить.',
                                    reply_markup=kb.pay_options)
-
-            await last_notification(user_[0])
+            await last_notification(uid)
 
 
 async def last_notification(uid):

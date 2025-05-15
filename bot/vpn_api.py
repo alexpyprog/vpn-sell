@@ -114,7 +114,5 @@ async def enable(uid: int):
             "Cookie": f'{sid}'
         }
         async with session.post(url, headers=headers) as response:
-            print(response)
             result = await response.json()
-            print(result)
             return result
