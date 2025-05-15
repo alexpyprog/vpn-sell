@@ -80,4 +80,35 @@ async def download_config(name, cid: str):
             else:
                 text = await resp.text()
                 print(f"❌ Ошибка скачивания конфига: {resp.status}\n{text}")
-                
+
+
+async def disable(uid: int):
+    sid = await __get_session()
+    cid = await get_client_id(str(uid))
+    url = f"{BASE_URL}/api/wireguard/client/{cid}/disable"
+    async with aiohttp.ClientSession() as session:
+        headers = {
+            "Content-Type": "application/json",
+            "Cookie": f'{sid}'
+        }
+        async with session.post(url, headers=headers) as response:
+            print(response)
+            result = await response.json()
+            print(result)
+            return result
+
+
+async def enable(uid: int):
+    sid = await __get_session()
+    cid = await get_client_id(str(uid))
+    url = f"{BASE_URL}/api/wireguard/client/{cid}/enable"
+    async with aiohttp.ClientSession() as session:
+        headers = {
+            "Content-Type": "application/json",
+            "Cookie": f'{sid}'
+        }
+        async with session.post(url, headers=headers) as response:
+            print(response)
+            result = await response.json()
+            print(result)
+            return result
