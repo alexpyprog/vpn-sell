@@ -17,7 +17,7 @@ class User(Base):
     username: Mapped[str] = mapped_column(String(150), nullable=False)
     pay_date: Mapped[str] = mapped_column(String(150), nullable=True)
     subscribe_days_left: Mapped[int] = mapped_column(default=0)
-    used_trying_period: Mapped[bool] = mapped_column(default=False)
+    is_trial: Mapped[bool] = mapped_column(default=False)
 
 
 async def init_db():
