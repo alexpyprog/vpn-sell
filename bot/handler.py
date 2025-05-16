@@ -73,6 +73,11 @@ async def start(message: Message):
     cid = await vpn.get_client_id(str(uid))
     conf_path = await vpn.download_config(str(uid), cid)
     await rq.create_or_update_user(uid, username)
+    date = datetime.now().strftime('%Y-%m-%d')
+    end_date = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
+    name = message.from_user.username if message.from_user.username else message.from_user.full_name
+    info = [uid, name, 'Пробный', date, end_date, "Оплачен"]
+    await send_user_info(info)
     await message.answer_photo(FSInputFile(path=r'static/Log.png'),
                                caption='Почему стоит выбрать VPN Байкал?\n1. Мы шифруем весь трафик клиентов.\n'
                                        '2. Мы не сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
@@ -169,7 +174,7 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
             days = 90
         else:
             days = 180
-        await message.edit_text(f'Вы выбрали оплату {summ} рублей. Выберите, пожалуйста, способ оплаты:',
+        await message.edit_text(f'Вы выбрали оплату {summ} рублей.',
                                 reply_markup=kb.options(summ, days))
     elif data.startswith('ykassa_pay_'):
         await message.delete()
@@ -285,8 +290,9 @@ async def successful_payment_handler(message: Message):
                          'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
                          reply_markup=kb.menu)
     date = datetime.now().strftime('%Y-%m-%d')
-    name = message.from_user.full_name
-    info = [date, uid, name, uid, 'Оплачен']
+    end_date = (datetime.now() + timedelta(days=days)).strftime('%Y-%m-%d')
+    name = message.from_user.username if message.from_user.username else message.from_user.full_name
+    info = [uid, name, 'Постоянный', date, end_date, "Оплачен"]
     await send_user_info(info)
     await bot.send_message(Config.GROUP_ID, f'Пользователь с id {uid} '
                                             f'оплатил подписку на {days} дней')

@@ -15,7 +15,7 @@ async def create_or_update_user(uid, username, subscribe_days_left=1):
         if existing_user:
             if not existing_user.used_trying_period:
                 existing_user.subscribe_days_left = subscribe_days_left
-                existing_user.used_trying_period = True
+                existing_user.is_trial = True
                 await session.commit()
 
         else:
@@ -32,7 +32,7 @@ async def increase_subscription(uid, days):
     async with async_session() as session:
         await session.execute(
             update(User).where(User.uid == uid).values(
-                subscribe_days_left=User.subscribe_days_left + days))
+                subscribe_days_left=User.subscribe_days_left + days, is_trial=False))
         await session.commit()
 
 
