@@ -302,11 +302,16 @@ async def check_all_users_subscription():
     subscription_list = await rq.get_all_subscriptions()
     for user_ in subscription_list:
         uid = user_[0]
-        if user_[1] < 3:
+        if user[2] and user_[1] <= 1:
+            await bot.send_message(user_[0], f'Здравствуйте!\n\n'
+                                             'Срок действия вашей пробной подписки скоро истечёт. '
+                                             'Рекомендуем оплатить подписку:',
+                                   reply_markup=kb.pay_options)
+        elif user_[1] < 3:
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки меньше 3-х дней, оплата не внесена')
             await bot.send_message(user_[0], f'Здравствуйте!\n\n'
-                                             'Срок действия вашей подписки истекает через три дня, '
+                                             'Срок действия вашей подписки меньше 3-х дней, '
                                              'рекомендуем её продлить.',
                                    reply_markup=kb.pay_options)
         elif user_[1] == 0:
