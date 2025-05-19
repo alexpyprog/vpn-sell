@@ -76,7 +76,9 @@ async def start(message: Message):
     await vpn.create_vpn_user(uid)
     cid = await vpn.get_client_id(str(uid))
     conf_path = await vpn.download_config(str(uid), cid)
-    await rq.create_or_update_user(uid, username)
+    db_user = await rq.get_subcription_days_left(uid)
+    if db_user is None:
+        await rq.create_or_update_user(uid, username)
     date = datetime.now().strftime('%Y-%m-%d')
     end_date = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
     name = message.from_user.username if message.from_user.username else message.from_user.full_name
