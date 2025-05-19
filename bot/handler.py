@@ -157,13 +157,11 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
             logger.error(f"Ошибка при удалении сообщений: {e}")
         try:
             await message.edit_text(
-                'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
-                'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
+                'Как пользоваться VPN Байкал:',
                 reply_markup=kb.menu)
         except TelegramBadRequest:
             await message.answer(
-                'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
-                'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
+                'Как пользоваться VPN Байкал:',
                 reply_markup=kb.menu)
     elif data.startswith('pay_'):
         summ = int(data.split('_')[1])
@@ -285,8 +283,7 @@ async def successful_payment_handler(message: Message):
     await message.answer_document(document=FSInputFile(path=conf_path))
     await message.answer(f'Ваша подписка продлена на {days} дней.')
     await message.answer('Главное меню:\n'
-                         'Как пользоваться VPN находятся в разделе "Как подключить" \nПроверка VPN находится в '
-                         'разделе "Проверить включен ли VPN" \nПокупка VPN - "Купить"',
+                         'Как пользоваться VPN Байкал:',
                          reply_markup=kb.menu)
     date = datetime.now().strftime('%Y-%m-%d')
     end_date = (datetime.now() + timedelta(days=days)).strftime('%Y-%m-%d')
