@@ -69,6 +69,10 @@ async def schedule_clear_state(user_id: int, state: FSMContext):
 async def start(message: Message):
     uid = message.from_user.id
     username = message.from_user.username if message.from_user.username else message.from_user.full_name
+    await message.answer_photo(FSInputFile(path=r'static/Log.png'),
+                               caption='Почему стоит выбрать VPN Байкал?\n1. Мы шифруем весь трафик клиентов.\n'
+                                       '2. Мы не сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
+                                       'VPN-сервисов.\n3. Отличная скорость и нет ограничений по трафику.')
     await vpn.create_vpn_user(uid)
     cid = await vpn.get_client_id(str(uid))
     conf_path = await vpn.download_config(str(uid), cid)
@@ -78,10 +82,6 @@ async def start(message: Message):
     name = message.from_user.username if message.from_user.username else message.from_user.full_name
     info = [uid, name, 'Пробный', date, end_date, "Оплачен"]
     await send_user_info(info)
-    await message.answer_photo(FSInputFile(path=r'static/Log.png'),
-                               caption='Почему стоит выбрать VPN Байкал?\n1. Мы шифруем весь трафик клиентов.\n'
-                                       '2. Мы не сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
-                                       'VPN-сервисов.\n3. Отличная скорость и нет ограничений по трафику.')
     await message.answer_document(document=FSInputFile(path=conf_path),
                                   caption='Чтобы вы смогли оценить наш VPN, '
                                           'даем вам бесплатный доступ на 1 день!\n'
@@ -90,7 +90,6 @@ async def start(message: Message):
                                           'Как только вы оплатите, работа этой '
                                           'конфигурации будет продлена',
                                   reply_markup=kb.menu)
-    # msg_ids[uid] = [msg.message_id]
 
 
 @dp.callback_query()
