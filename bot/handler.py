@@ -105,12 +105,12 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
             msg_ids[uid] = []
         try:
             await message.edit_caption(
-                caption='Скачиваем файл настроек .conf'
+                caption=f'Скачиваем файл {uid}.conf'
                         '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
                         'через которое будет работать VPN', reply_markup=kb.app_links)
         except TelegramBadRequest:
             await message.edit_text(
-                'Скачиваем файл настроек .conf'
+                f'Скачиваем файл {uid}.conf'
                 '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
                 'через которое будет работать VPN', reply_markup=kb.app_links)
         msg2 = await message.answer_video(FSInputFile(path=os.path.join(BASE_DIR, 'static', 'instruction.mp4')),
@@ -124,7 +124,7 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
         msg_ids[uid].append(message.message_id)
         msg_ids[uid].append(msg2.message_id)
     elif data == 'check_vpn':
-        days = await rq.get_subcription_days_left(uid)
+        _, days = await rq.get_subcription_days_left(uid)
         text = f'Срок действия вашей подписки: {days} дней'
         if days is None:
             await message.edit_caption(caption='У вас нет активных подписок. Чтобы приобрести подписку, '
