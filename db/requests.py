@@ -13,7 +13,7 @@ async def create_or_update_user(uid, username, subscribe_days_left=1):
         existing_user = result.scalar_one_or_none()
 
         if existing_user:
-            if not existing_user.used_trying_period:
+            if not existing_user.is_trial:
                 existing_user.subscribe_days_left = subscribe_days_left
                 existing_user.is_trial = True
                 await session.commit()
