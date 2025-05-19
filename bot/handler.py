@@ -105,12 +105,12 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
             msg_ids[uid] = []
         try:
             await message.edit_caption(
-                caption='Скачиваем файл настроек .conf'
+                caption=f'Скачиваем файл {uid}.conf'
                         '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
                         'через которое будет работать VPN', reply_markup=kb.app_links)
         except TelegramBadRequest:
             await message.edit_text(
-                'Скачиваем файл настроек .conf'
+                f'Скачиваем файл {uid}.conf'
                 '\nУстанавливаем приложение WireGuard для iOS или Android \nЭто бесплатное приложение, '
                 'через которое будет работать VPN', reply_markup=kb.app_links)
         msg2 = await message.answer_video(FSInputFile(path=os.path.join(BASE_DIR, 'static', 'instruction.mp4')),
