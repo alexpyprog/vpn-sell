@@ -126,7 +126,7 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
         msg_ids[uid].append(message.message_id)
         msg_ids[uid].append(msg2.message_id)
     elif data == 'check_vpn':
-        _, days = await rq.get_subcription_days_left(uid)
+        days = await rq.get_subcription_days_left(uid)
         text = f'Срок действия вашей подписки: {days} дней'
         if days is None:
             await message.edit_caption(caption='У вас нет активных подписок. Чтобы приобрести подписку, '
