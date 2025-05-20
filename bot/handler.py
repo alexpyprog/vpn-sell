@@ -79,11 +79,11 @@ async def start(message: Message):
     db_user = await rq.get_subcription_days_left(uid)
     if db_user is None:
         await rq.create_or_update_user(uid, username)
-    date = datetime.now().strftime('%Y-%m-%d')
-    end_date = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
-    name = message.from_user.username if message.from_user.username else message.from_user.full_name
-    info = [uid, name, 'Пробный', date, end_date, "Оплачен"]
-    await send_user_info(info)
+        date = datetime.now().strftime('%Y-%m-%d')
+        end_date = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
+        name = message.from_user.username if message.from_user.username else message.from_user.full_name
+        info = [uid, name, 'Пробный', date, end_date, "Не оплачен"]
+        await send_user_info(info)
     await message.answer_document(document=FSInputFile(path=conf_path),
                                   caption='Чтобы вы смогли оценить наш VPN, '
                                           'даем вам бесплатный доступ на 1 день!\n'

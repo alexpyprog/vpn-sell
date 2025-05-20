@@ -18,7 +18,7 @@ async def send_user_info(info: list):
     print('Called send_info')
     sheet = client.open_by_key(SHEET_ID).sheet1
     all_rows = sheet.get_all_values()
-    tg_id = str(info[0])  # Telegram ID находится во втором столбце (B)
+    tg_id = str(info[0])  # Telegram ID находится в первом столбце (А)
 
     for i, row in enumerate(all_rows, start=1):
         if len(row) > 1 and str(row[1]) == tg_id:
