@@ -50,8 +50,6 @@ async def get_subcription_days_left(uid):
     async with async_session() as session:
         result = await session.execute(select(User).filter(User.uid == uid))
         user = result.scalar_one_or_none()
-        if user.is_trial:
-            return 0, user.subscribe_days_left
         if user:
             return user.subscribe_days_left
         else:
