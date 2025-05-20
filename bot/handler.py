@@ -76,7 +76,7 @@ async def start(message: Message):
     await vpn.create_vpn_user(uid)
     cid = await vpn.get_client_id(str(uid))
     conf_path = await vpn.download_config(str(uid), cid)
-    db_user = await rq.get_subcription_days_left(uid)
+    db_user = await rq.get_subscription_days_left(uid)
     if db_user is None:
         await rq.create_or_update_user(uid, username)
         date = datetime.now().strftime('%Y-%m-%d')
@@ -126,7 +126,7 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
         msg_ids[uid].append(message.message_id)
         msg_ids[uid].append(msg2.message_id)
     elif data == 'check_vpn':
-        days = await rq.get_subcription_days_left(uid)
+        days = await rq.get_subscription_days_left(uid)
         text = f'Срок действия вашей подписки: {days} дней'
         if days is None:
             await message.edit_caption(caption='У вас нет активных подписок. Чтобы приобрести подписку, '
