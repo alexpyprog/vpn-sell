@@ -148,6 +148,7 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
             await message.edit_text('Перед тем, как перейти к оплате, вам необходимо зарегистрироваться. '
                                     'Для начала, введите номер телефона по форме +79990000000:')
         await state.set_state(Reg.phone_number)
+        await schedule_clear_state(uid, state)
     elif data == 'back':
         if uid not in msg_ids:
             msg_ids[uid] = []
@@ -234,6 +235,7 @@ async def phone_number_handler(message: Message, state: FSMContext):
     }
     await message.answer('Теперь введите ваш email:')
     await state.set_state(Reg.email)
+    await schedule_clear_state(uid, state)
 
 
 @dp.message(Reg.email)
