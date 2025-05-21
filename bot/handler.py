@@ -235,7 +235,7 @@ async def phone_number_handler(message: Message, state: FSMContext):
     }
     await message.answer('Теперь введите ваш email:')
     await state.set_state(Reg.email)
-    await schedule_clear_state(uid, state)
+    await schedule_clear_state(message.from_user.id, state)
 
 
 @dp.message(Reg.email)
