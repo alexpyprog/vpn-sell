@@ -76,14 +76,14 @@ async def start(message: Message):
     await vpn.create_vpn_user(uid)
     cid = await vpn.get_client_id(str(uid))
     conf_path = await vpn.download_config(str(uid), cid)
-    db_user = await rq.get_subcription_days_left(uid)
+    db_user = await rq.get_subscription_days_left(uid)
     if db_user is None:
         await rq.create_or_update_user(uid, username)
-    date = datetime.now().strftime('%Y-%m-%d')
-    end_date = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
-    name = message.from_user.username if message.from_user.username else message.from_user.full_name
-    info = [uid, name, 'Пробный', date, end_date, "Оплачен"]
-    await send_user_info(info)
+        date = datetime.now().strftime('%Y-%m-%d')
+        end_date = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
+        name = message.from_user.username if message.from_user.username else message.from_user.full_name
+        info = [uid, name, 'Пробный', date, end_date, "Не оплачен"]
+        await send_user_info(info)
     await message.answer_document(document=FSInputFile(path=conf_path),
                                   caption='Чтобы вы смогли оценить наш VPN, '
                                           'даем вам бесплатный доступ на 1 день!\n'
@@ -126,7 +126,7 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
         msg_ids[uid].append(message.message_id)
         msg_ids[uid].append(msg2.message_id)
     elif data == 'check_vpn':
-        days = await rq.get_subcription_days_left(uid)
+        days = await rq.get_subscription_days_left(uid)
         text = f'Срок действия вашей подписки: {days} дней'
         if days is None:
             await message.edit_caption(caption='У вас нет активных подписок. Чтобы приобрести подписку, '
@@ -148,6 +148,7 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
             await message.edit_text('Перед тем, как перейти к оплате, вам необходимо зарегистрироваться. '
                                     'Для начала, введите номер телефона по форме +79990000000:')
         await state.set_state(Reg.phone_number)
+        await schedule_clear_state(uid, state)
     elif data == 'back':
         if uid not in msg_ids:
             msg_ids[uid] = []
@@ -234,6 +235,7 @@ async def phone_number_handler(message: Message, state: FSMContext):
     }
     await message.answer('Теперь введите ваш email:')
     await state.set_state(Reg.email)
+    await schedule_clear_state(uid, state)
 
 
 @dp.message(Reg.email)

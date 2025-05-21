@@ -46,14 +46,13 @@ async def decrease_subscription():
         await session.commit()
 
 
-async def get_subcription_days_left(uid):
+async def get_subscription_days_left(uid):
     async with async_session() as session:
         result = await session.execute(select(User).filter(User.uid == uid))
         user = result.scalar_one_or_none()
         if user:
             return user.subscribe_days_left
-        else:
-            return None
+        return None
 
 
 async def get_all_subscriptions():
