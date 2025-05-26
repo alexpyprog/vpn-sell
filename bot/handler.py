@@ -300,19 +300,14 @@ async def check_all_users_subscription():
     subscription_list = await rq.get_all_subscriptions()
     for user_ in subscription_list:
         uid = user_[0]
-        if user[2] and user_[1] <= 1:
-            await bot.send_message(user_[0], f'Здравствуйте!\n\n'
-                                             'Срок действия вашей пробной подписки скоро истечёт. '
-                                             'Рекомендуем оплатить подписку:',
+        days_left = user_[1]
+        is_trial = user_[2]
+        if is_trial and days_left <= 1:
+            await bot.send_message(uid, f'Здравствуйте!\n\n'
+                                        'Срок действия вашей пробной подписки скоро истечёт. '
+                                        'Рекомендуем оплатить подписку:',
                                    reply_markup=kb.pay_options)
-        elif user_[1] < 3:
-            await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
-                                                    'срок действия подписки меньше 3-х дней, оплата не внесена')
-            await bot.send_message(user_[0], f'Здравствуйте!\n\n'
-                                             'Срок действия вашей подписки меньше 3-х дней, '
-                                             'рекомендуем её продлить.',
-                                   reply_markup=kb.pay_options)
-        elif user_[1] == 0:
+        elif days_left == 0:
             await vpn.disable(uid)
             await change_user_info({"tg_id": uid})
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
@@ -321,6 +316,13 @@ async def check_all_users_subscription():
                                         'Срок действия вашей подписки истёк, рекомендуем её продлить.',
                                    reply_markup=kb.pay_options)
             await last_notification(uid)
+        elif days_left < 3:
+            await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
+                                                    'срок действия подписки меньше 3-х дней, оплата не внесена')
+            await bot.send_message(uid, f'Здравствуйте!\n\n'
+                                        'Срок действия вашей подписки меньше 3-х дней, '
+                                        'рекомендуем её продлить.',
+                                   reply_markup=kb.pay_options)
 
 
 async def last_notification(uid):
@@ -335,6 +337,7 @@ async def last_notification(uid):
 
 
 def subscription_check():
+    asyncio.run(check_all_users_subscription())
     trigger = CronTrigger(hour=12, minute=0)  # каждый день в 12:00
     trigger_for_decrease = CronTrigger(hour=11, minute=59)
     scheduler.add_job(rq.decrease_subscription, trigger_for_decrease)
