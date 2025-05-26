@@ -44,6 +44,7 @@ async def decrease_subscription() -> None:
 
         for user in users:
             user.subscribe_days_left -= 1
+            user.is_trial = False
 
         await session.commit()
 
