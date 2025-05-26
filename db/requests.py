@@ -36,13 +36,15 @@ async def increase_subscription(uid, days):
         await session.commit()
 
 
-async def decrease_subscription():
+async def decrease_subscription() -> None:
     async with async_session() as session:
-        await session.execute(
-            update(User)
-            .where(User.subscribe_days_left > 0)
-            .values(subscribe_days_left=User.subscribe_days_left - 1)
-        )
+        stmt = select(User).where(User.subscribe_days_left > 0)
+        result = await session.execute(stmt)
+        users = result.scalars().all()
+
+        for user in users:
+            user.subscribe_days_left -= 1
+
         await session.commit()
 
 
