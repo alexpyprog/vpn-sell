@@ -302,7 +302,7 @@ async def check_all_users_subscription():
         uid = user_[0]
         days_left = user_[1]
         is_trial = user_[2]
-        if is_trial and days_left <= 1:
+        if is_trial and days_left == 1:
             await bot.send_message(uid, f'Здравствуйте!\n\n'
                                         'Срок действия вашей пробной подписки скоро истечёт. '
                                         'Рекомендуем оплатить подписку:',
