@@ -17,7 +17,6 @@ async def __get_session():
     async with aiohttp.ClientSession() as session:
         async with session.post(url, json=payload, headers=headers) as response:
             session_cookie = response.headers.get('Set-Cookie').split(';')[0]
-            # print(session_cookie)
             return session_cookie
 
 
@@ -98,9 +97,7 @@ async def disable(uid: int):
             "Cookie": f'{sid}'
         }
         async with session.post(url, headers=headers) as response:
-            print(response)
             result = await response.json()
-            print(result)
             return result
 
 
