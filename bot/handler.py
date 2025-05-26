@@ -5,7 +5,7 @@ import re
 from datetime import datetime, timedelta
 
 from aiogram import Bot, Dispatcher, F
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import StatesGroup, State
@@ -303,27 +303,36 @@ async def check_all_users_subscription():
         days_left = user_[1]
         is_trial = user_[2]
         if is_trial and days_left == 1:
-            await bot.send_message(uid, f'Здравствуйте!\n\n'
-                                        'Срок действия вашей пробной подписки скоро истечёт. '
-                                        'Рекомендуем оплатить подписку:',
-                                   reply_markup=kb.pay_options)
+            try:
+                await bot.send_message(uid, f'Здравствуйте!\n\n'
+                                            'Срок действия вашей пробной подписки скоро истечёт. '
+                                            'Рекомендуем оплатить подписку:',
+                                       reply_markup=kb.pay_options)
+            except TelegramForbiddenError:
+                pass
 
         elif days_left == 0:
             await vpn.disable(uid)
             await change_user_info({"tg_id": uid})
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки закончился, оплата не внесена')
-            await bot.send_message(uid, 'Здравствуйте!\n\n'
-                                        'Срок действия вашей подписки истёк, рекомендуем её продлить.',
-                                   reply_markup=kb.pay_options)
-            await last_notification(uid)
+            try:
+                await bot.send_message(uid, 'Здравствуйте!\n\n'
+                                            'Срок действия вашей подписки истёк, рекомендуем её продлить.',
+                                       reply_markup=kb.pay_options)
+                await last_notification(uid)
+            except TelegramForbiddenError:
+                pass
         elif days_left < 3:
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки меньше 3-х дней, оплата не внесена')
-            await bot.send_message(uid, f'Здравствуйте!\n\n'
-                                        'Срок действия вашей подписки меньше 3-х дней, '
-                                        'рекомендуем её продлить.',
-                                   reply_markup=kb.pay_options)
+            try:
+                await bot.send_message(uid, f'Здравствуйте!\n\n'
+                                            'Срок действия вашей подписки меньше 3-х дней, '
+                                            'рекомендуем её продлить.',
+                                       reply_markup=kb.pay_options)
+            except TelegramForbiddenError:
+                pass
 
 
 async def last_notification(uid):
@@ -352,7 +361,6 @@ async def handle_message(message: Message):  # Удаление непредви
 
 
 async def main():
-    await check_all_users_subscription()
     await init_db()
     subscription_check()
     await dp.start_polling(bot)
