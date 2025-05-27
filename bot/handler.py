@@ -2,7 +2,7 @@ import asyncio
 import json
 import os
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, time
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
@@ -78,8 +78,13 @@ async def start(message: Message):
     conf_path = await vpn.download_config(str(uid), cid)
     db_user = await rq.get_subscription_days_left(uid)
     if db_user is None:
-        await rq.create_or_update_user(uid, username)
         date = datetime.now().strftime('%Y-%m-%d')
+        time_now = datetime.now().time()
+        noon = time(12, 0)
+        if time_now < noon:
+            await rq.create_or_update_user(uid, username, subscribe_days_left=2)
+        else:
+            await rq.create_or_update_user(uid, username)
         end_date = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%d')
         name = message.from_user.username if message.from_user.username else message.from_user.full_name
         info = [uid, name, 'Пробный', date, end_date, "Не оплачен"]
@@ -279,7 +284,12 @@ async def successful_payment_handler(message: Message):
         days = 90
     else:
         days = 180
-    await rq.increase_subscription(message.from_user.id, days)
+    time_now = datetime.now().time()
+    noon = datetime.now().time().replace(hour=12, minute=0, second=0, microsecond=0)
+    if time_now < noon:
+        await rq.increase_subscription(message.from_user.id, days+1)
+    else:
+        await rq.increase_subscription(message.from_user.id, days)
     cid = await vpn.get_client_id(str(uid))
     conf_path = await vpn.download_config(str(uid), cid)
     await message.answer_document(document=FSInputFile(path=conf_path))
