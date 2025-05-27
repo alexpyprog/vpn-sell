@@ -362,7 +362,7 @@ async def last_notification(uid):
 def subscription_check():
     scheduler.remove_all_jobs()
     trigger = CronTrigger(hour=12, minute=0)  # каждый день в 12:00
-    trigger_for_decrease = CronTrigger(hour=11, minute=59)
+    trigger_for_decrease = CronTrigger(hour=11, minute=40)
     scheduler.add_job(rq.decrease_subscription, trigger_for_decrease)
     scheduler.add_job(check_all_users_subscription, trigger)
     scheduler.start()
