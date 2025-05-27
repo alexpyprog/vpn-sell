@@ -363,6 +363,21 @@ async def handle_message(message: Message):  # Удаление непредви
     await message.delete()
 
 
+async def disable_users_with_no_payment():
+    subscription_list = await rq.get_all_subscriptions()
+    for user_ in subscription_list:
+        uid = user_[0]
+        days_left = user_[1]
+        if days_left == 0:
+            try:
+                await vpn.disable(int(uid))
+                logger.info(f'Пользователь с id {uid} отключён')
+                await bot.send_message(694693497, 'Пользователь с uid {uid} отключён')
+            except Exception as e:
+                logger.error(f'Не удалось отключить пользователя с uid {uid}: {e}')
+                await bot.send_message(694693497, f'Не удалось отключить пользователя с uid {uid}: {e}')
+
+
 async def main():
     await init_db()
     subscription_check()
