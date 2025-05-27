@@ -312,7 +312,7 @@ async def check_all_users_subscription():
                 pass
 
         elif days_left == 0:
-            await vpn.disable(uid)
+            await vpn.disable(int(uid))
             await change_user_info({"tg_id": uid})
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки закончился, оплата не внесена')
@@ -347,7 +347,6 @@ async def last_notification(uid):
 
 
 def subscription_check():
-    # asyncio.create_task(check_all_users_subscription())  # ✅ безопасно в работающем event loop
     trigger = CronTrigger(hour=12, minute=0)  # каждый день в 12:00
     trigger_for_decrease = CronTrigger(hour=11, minute=59)
     scheduler.add_job(rq.decrease_subscription, trigger_for_decrease)
@@ -361,6 +360,7 @@ async def handle_message(message: Message):  # Удаление непредви
 
 
 async def main():
+    await check_all_users_subscription()
     await init_db()
     subscription_check()
     await dp.start_polling(bot)
