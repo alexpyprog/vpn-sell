@@ -302,17 +302,12 @@ async def check_all_users_subscription():
         uid = user_[0]
         days_left = user_[1]
         is_trial = user_[2]
-        if is_trial and days_left == 1:
+        if days_left == 0:
             try:
-                await bot.send_message(uid, f'Здравствуйте!\n\n'
-                                            'Срок действия вашей пробной подписки скоро истечёт. '
-                                            'Рекомендуем оплатить подписку:',
-                                       reply_markup=kb.pay_options)
-            except TelegramForbiddenError:
-                pass
-
-        elif days_left == 0:
-            await vpn.disable(int(uid))
+                await vpn.disable(int(uid))
+                logger.info(f'Пользователь с id {uid} отключён')
+            except Exception as e:
+                logger.error(f'Не удалось отключить пользователя с uid {uid}: {e}')
             await change_user_info({"tg_id": uid})
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки закончился, оплата не внесена')
@@ -321,6 +316,14 @@ async def check_all_users_subscription():
                                             'Срок действия вашей подписки истёк, рекомендуем её продлить.',
                                        reply_markup=kb.pay_options)
                 await last_notification(uid)
+            except TelegramForbiddenError:
+                pass
+        elif is_trial and days_left == 1:
+            try:
+                await bot.send_message(uid, f'Здравствуйте!\n\n'
+                                            'Срок действия вашей пробной подписки скоро истечёт. '
+                                            'Рекомендуем оплатить подписку:',
+                                       reply_markup=kb.pay_options)
             except TelegramForbiddenError:
                 pass
         elif days_left < 3:
@@ -347,6 +350,7 @@ async def last_notification(uid):
 
 
 def subscription_check():
+    scheduler.remove_all_jobs()
     trigger = CronTrigger(hour=12, minute=0)  # каждый день в 12:00
     trigger_for_decrease = CronTrigger(hour=11, minute=59)
     scheduler.add_job(rq.decrease_subscription, trigger_for_decrease)
@@ -359,3 +363,23 @@ async def handle_message(message: Message):  # Удаление непредви
     await message.delete()
 
 
+async def disable_users_with_no_payment():
+    subscription_list = await rq.get_all_subscriptions()
+    for user_ in subscription_list:
+        uid = user_[0]
+        days_left = user_[1]
+        if days_left == 0:
+            try:
+                await vpn.disable(int(uid))
+                logger.info(f'Пользователь с id {uid} отключён')
+                await bot.send_message(694693497, 'Пользователь с uid {uid} отключён')
+            except Exception as e:
+                logger.error(f'Не удалось отключить пользователя с uid {uid}: {e}')
+                await bot.send_message(694693497, f'Не удалось отключить пользователя с uid {uid}: {e}')
+
+
+async def main():
+    await disable_users_with_no_payment()
+    await init_db()
+    subscription_check()
+    await dp.start_polling(bot)
