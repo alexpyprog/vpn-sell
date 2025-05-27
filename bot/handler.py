@@ -379,6 +379,7 @@ async def disable_users_with_no_payment():
 
 
 async def main():
+    await disable_users_with_no_payment()
     await init_db()
     subscription_check()
     await dp.start_polling(bot)
