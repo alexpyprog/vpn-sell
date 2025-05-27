@@ -359,8 +359,3 @@ async def handle_message(message: Message):  # Удаление непредви
     await message.delete()
 
 
-async def main():
-    await check_all_users_subscription()
-    await init_db()
-    subscription_check()
-    await dp.start_polling(bot)
