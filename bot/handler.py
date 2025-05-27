@@ -372,7 +372,7 @@ async def disable_users_with_no_payment():
             try:
                 await vpn.disable(int(uid))
                 logger.info(f'Пользователь с id {uid} отключён')
-                await bot.send_message(694693497, 'Пользователь с uid {uid} отключён')
+                await bot.send_message(694693497, f'Пользователь с uid {uid} отключён')
             except Exception as e:
                 logger.error(f'Не удалось отключить пользователя с uid {uid}: {e}')
                 await bot.send_message(694693497, f'Не удалось отключить пользователя с uid {uid}: {e}')
