@@ -307,7 +307,17 @@ async def successful_payment_handler(message: Message):
 
 
 async def check_all_users_subscription():
+    import gspread
+    from oauth2client.service_account import ServiceAccountCredentials
     subscription_list = await rq.get_all_subscriptions()
+    SCOPES = [
+        "https://spreadsheets.google.com/feeds",
+        "https://www.googleapis.com/auth/drive"
+    ]
+    creds = ServiceAccountCredentials.from_json_keyfile_name(Config.GOOGLE_CREDENTIALS_JSON, SCOPES)
+    client = gspread.authorize(creds)
+    sheet = client.open_by_key(Config.SHEET_ID).worksheet('Лист1')
+    all_rows = sheet.get_all_values()
     for user_ in subscription_list:
         uid = user_[0]
         days_left = user_[1]
@@ -318,7 +328,7 @@ async def check_all_users_subscription():
                 logger.info(f'Пользователь с id {uid} отключён')
             except Exception as e:
                 logger.error(f'Не удалось отключить пользователя с uid {uid}: {e}')
-            await change_user_info({"tg_id": uid})
+            await change_user_info(sheet, all_rows, {"tg_id": uid})
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки закончился, оплата не внесена')
             try:
@@ -361,8 +371,8 @@ async def last_notification(uid):
 
 def subscription_check():
     scheduler.remove_all_jobs()
-    trigger = CronTrigger(hour=12, minute=0)  # каждый день в 12:00
-    trigger_for_decrease = CronTrigger(hour=11, minute=40)
+    trigger = CronTrigger(hour=13, minute=0)  # каждый день в 12:00
+    trigger_for_decrease = CronTrigger(hour=12, minute=40)
     scheduler.add_job(rq.decrease_subscription, trigger_for_decrease)
     scheduler.add_job(check_all_users_subscription, trigger)
     scheduler.start()
