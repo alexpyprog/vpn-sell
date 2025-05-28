@@ -9,7 +9,6 @@ SCOPES = [
     "https://www.googleapis.com/auth/drive"
 ]
 
-creds_info = Config.GOOGLE_CREDENTIALS_JSON
 creds = ServiceAccountCredentials.from_json_keyfile_name(Config.GOOGLE_CREDENTIALS_JSON, SCOPES)
 client = gspread.authorize(creds)
 
@@ -34,10 +33,8 @@ async def send_user_info(info: list):
     print(response)
 
 
-async def change_user_info(info: dict):
-    sheet = client.open_by_key(SHEET_ID).worksheet('Лист1')
+async def change_user_info(sheet, all_rows, info: dict):
     tg_id = str(info["tg_id"])  # преобразуем в строку на всякий случай
-    all_rows = sheet.get_all_values()
 
     for i, row in enumerate(all_rows, start=1):  # строки в Google Sheets начинаются с 1
         if len(row) > 1 and row[1] == tg_id:  # проверяем, что второй столбец совпадает с telegram-id
