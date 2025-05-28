@@ -329,6 +329,7 @@ async def check_all_users_subscription():
             except Exception as e:
                 logger.error(f'Не удалось отключить пользователя с uid {uid}: {e}')
             await change_user_info(sheet, all_rows, {"tg_id": uid})
+            await asyncio.sleep(1)
             await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки закончился, оплата не внесена')
             try:
