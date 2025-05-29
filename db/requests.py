@@ -62,4 +62,12 @@ async def get_all_subscriptions():
     async with async_session() as session:
         result = await session.execute(select(User))
         users = result.scalars().all()
-        return [[user.uid, user.subscribe_days_left, user.is_trial] for user in users]
+        return [[user.uid, user.subscribe_days_left, user.is_trial, user.is_active] for user in users]
+
+
+async def change_activeness(uid, is_active):
+    async with async_session() as session:
+        await session.execute(
+            update(User).where(User.uid == uid).values(is_active=is_active))
+        await session.commit()
+

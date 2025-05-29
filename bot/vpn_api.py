@@ -113,3 +113,9 @@ async def enable(uid: int):
         async with session.post(url, headers=headers) as response:
             result = await response.json()
             return result
+
+if __name__ == "__main__":
+    # asyncio.run(create_vpn_user(694693497))
+    # cid = asyncio.run(get_client_id("694693497"))
+    # asyncio.run(download_config('694693497', cid))
+    print(asyncio.run(__get_clients()))
