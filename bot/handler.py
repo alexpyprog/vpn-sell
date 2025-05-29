@@ -322,7 +322,8 @@ async def check_all_users_subscription():
         uid = user_[0]
         days_left = user_[1]
         is_trial = user_[2]
-        if days_left == 0:
+        is_active = user_[3]
+        if days_left == 0 and is_active:
             try:
                 await vpn.disable(int(uid))
                 logger.info(f'Пользователь с id {uid} отключён')
@@ -356,6 +357,7 @@ async def check_all_users_subscription():
                                        reply_markup=kb.pay_options)
             except TelegramForbiddenError:
                 pass
+        await asyncio.sleep(1)
 
 
 async def last_notification(uid):
@@ -385,5 +387,7 @@ async def handle_message(message: Message):  # Удаление непредви
 
 async def main():
     await init_db()
+    for client in await vpn.__get_clients():
+        await rq.change_activeness(int(client['name']), client['enabled'])
     subscription_check()
     await dp.start_polling(bot)

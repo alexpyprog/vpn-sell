@@ -19,3 +19,4 @@ class Config:
     SHEET_ID = os.getenv('SHEET_ID')
     GOOGLE_CREDENTIALS_JSON = os.getenv('GOOGLE_CREDENTIALS')
     PROVIDER_TOKEN = os.getenv('PROVIDER_TOKEN')
+    DB_URL = f"sqlite+aiosqlite:///{BASE_DIR}/db/{os.getenv('DB_NAME')}"
