@@ -25,4 +25,5 @@ ENV PYTHONPATH=/app
 # Делаем entrypoint.sh исполняемым и устанавливаем его как точку входа
 #RUN chmod +x /app/entrypoint.sh
 #ENTRYPOINT ["/app/entrypoint.sh"]
-CMD ["python", "main.py"]
+ENTRYPOINT ["sh", "-c"]
+CMD ["alembic upgrade head && python main.py"]
