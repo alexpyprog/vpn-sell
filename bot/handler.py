@@ -325,38 +325,49 @@ async def check_all_users_subscription():
         is_active = user_[3]
         if days_left == 0 and is_active:
             try:
-                await vpn.disable(int(uid))
+                result = await vpn.disable(int(uid))
+                logger.info(f'Ответ на отключение пользователя с id {uid}: {result}')
                 logger.info(f'Пользователь с id {uid} отключён')
             except Exception as e:
                 logger.error(f'Не удалось отключить пользователя с uid {uid}: {e}')
+
             await change_user_info(sheet, all_rows, {"tg_id": uid})
-            await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
+
+            try:
+                await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки закончился, оплата не внесена')
+            except Exception as e:
+                logger.error(f"Ошибка при отправке сообщения: {e}")
+            await asyncio.sleep(1)
             try:
                 await bot.send_message(uid, 'Здравствуйте!\n\n'
                                             'Срок действия вашей подписки истёк, рекомендуем её продлить.',
                                        reply_markup=kb.pay_options)
                 await last_notification(uid)
-            except TelegramForbiddenError:
-                pass
+            except Exception as e:
+                logger.error(f"Ошибка при отправке сообщения: {e}")
         elif is_trial and days_left == 1:
             try:
                 await bot.send_message(uid, f'Здравствуйте!\n\n'
                                             'Срок действия вашей пробной подписки скоро истечёт. '
                                             'Рекомендуем оплатить подписку:',
                                        reply_markup=kb.pay_options)
-            except TelegramForbiddenError:
-                pass
+            except Exception as e:
+                logger.error(f"Ошибка при отправке сообщения: {e}")
         elif days_left < 3:
-            await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
+            try:
+                await bot.send_message(Config.GROUP_ID, f'У пользователя с id {uid} '
                                                     'срок действия подписки меньше 3-х дней, оплата не внесена')
+            except Exception as e:
+                logger.error(f"Ошибка при отправке сообщения: {e}")
+            await asyncio.sleep(1)
             try:
                 await bot.send_message(uid, f'Здравствуйте!\n\n'
                                             'Срок действия вашей подписки меньше 3-х дней, '
                                             'рекомендуем её продлить.',
                                        reply_markup=kb.pay_options)
-            except TelegramForbiddenError:
-                pass
+            except Exception as e:
+                logger.error(f"Ошибка при отправке сообщения: {e}")
         await asyncio.sleep(1)
 
 
