@@ -321,7 +321,7 @@ async def check_all_users_subscription():
     client = gspread.authorize(creds)
     sheet = client.open_by_key(Config.SHEET_ID).worksheet('Лист1')
     all_rows = sheet.get_all_values()
-    # -----------------------------------------------------------------------------
+    # -------------------------------------------------------------------------------
     for user_ in subscription_list:
         uid = user_[0]
         days_left = user_[1]
