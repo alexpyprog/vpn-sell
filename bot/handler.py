@@ -67,12 +67,14 @@ async def schedule_clear_state(user_id: int, state: FSMContext):
 
 @dp.message(CommandStart())
 async def start(message: Message):
-    uid = message.from_user.id
-    username = message.from_user.username if message.from_user.username else message.from_user.full_name
+    # ---------------------------Стартовое сообщение------------------------------
     await message.answer_photo(FSInputFile(path=r'static/Log.png'),
                                caption='Почему стоит выбрать VPN Байкал?\n1. Мы шифруем весь трафик клиентов.\n'
                                        '2. Мы не сохраняем ваши конфиденциальные данные, в отличие от бесплатных '
                                        'VPN-сервисов.\n3. Отличная скорость и нет ограничений по трафику.')
+    # --------------------------Создание нового пользователя-------------------------
+    uid = message.from_user.id
+    username = message.from_user.username if message.from_user.username else message.from_user.full_name
     await vpn.create_vpn_user(uid)
     cid = await vpn.get_client_id(str(uid))
     conf_path = await vpn.download_config(str(uid), cid)
@@ -89,13 +91,16 @@ async def start(message: Message):
         name = message.from_user.username if message.from_user.username else message.from_user.full_name
         info = [uid, name, 'Пробный', date, end_date, "Не оплачен"]
         await send_user_info(info)
+    # ------------------------------Отправка конфига-------------------------------
     await message.answer_document(document=FSInputFile(path=conf_path),
-                                  caption='Чтобы вы смогли оценить наш VPN, '
-                                          'даем вам бесплатный доступ на 1 день!\n'
-                                          'Вот ваш файл конфигурации для работы VPN. '
-                                          'До оплаты он будет работать 1 день. '
-                                          'Как только вы оплатите, работа этой '
-                                          'конфигурации будет продлена',
+                                  caption='''Чтобы вы смогли оценить наш VPN, даем вам бесплатный доступ на 1 день!🥳
+
+Файл конфигурации для работы пробного периода VPN, уже активен!
+У вас есть день на его использование - подключайте прямо сейчас и погнали🚀🚀🚀
+
+Как только вы оплатите продление по тарифу, работа этой конфигурации будет продолжена на период оплаты. 
+
+Ещё раз скачивать и устанавливать файл не потребуется 😉''',
                                   reply_markup=kb.menu)
 
 
@@ -134,9 +139,14 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
         days = await rq.get_subscription_days_left(uid)
         text = f'Срок действия вашей подписки: {days} дней'
         if days is None:
-            await message.edit_caption(caption='У вас нет активных подписок. Чтобы приобрести подписку, '
-                                               'нажмите кнопку внизу',
-                                       reply_markup=kb.check_menu)
+            try:
+                await message.edit_caption(caption='У вас нет активных подписок. Чтобы приобрести подписку, '
+                                                   'нажмите кнопку внизу',
+                                           reply_markup=kb.check_menu)
+            except TelegramBadRequest:
+                await message.edit_text('У вас нет активных подписок. Чтобы приобрести подписку, '
+                                        'нажмите кнопку внизу',
+                                        reply_markup=kb.check_menu)
             return
         elif days < 3:
             text += ('\nСрок действия подписки меньще 3-х дней, рекомендуется продлить подписку во избежание '
