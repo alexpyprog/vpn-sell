@@ -158,10 +158,15 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
         elif days < 3:
             text += ('\nСрок действия подписки меньще 3-х дней, рекомендуется продлить подписку во избежание '
                      'отключения работы VPN')
-        try:
-            await message.edit_caption(caption=text, reply_markup=kb.check_menu)
-        except TelegramBadRequest:
-            await message.edit_text(text, reply_markup=kb.check_menu)
+            try:
+                await message.edit_caption(caption=text, reply_markup=kb.check_menu)
+            except TelegramBadRequest:
+                await message.edit_text(text, reply_markup=kb.check_menu)
+        else:
+            try:
+                await message.edit_caption(caption=text, reply_markup=kb.check_menu)
+            except TelegramBadRequest:
+                await message.edit_text(text, reply_markup=kb.check_menu)
     elif data == 'buy':
         try:
             await message.edit_caption(caption='Перед тем, как перейти к оплате, вам необходимо зарегистрироваться. '
