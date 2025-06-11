@@ -150,8 +150,8 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
             return
         elif days == 0:
             try:
-                await message.edit_text('Срок действия вашей подписки истёк, рекомендуем её продлить.',
-                                        reply_markup=kb.check_menu)
+                await message.edit_caption('Срок действия вашей подписки истёк, рекомендуем её продлить.',
+                                           reply_markup=kb.check_menu)
             except TelegramBadRequest:
                 await message.edit_text('Срок действия вашей подписки истёк, рекомендуем её продлить.',
                                         reply_markup=kb.check_menu)
