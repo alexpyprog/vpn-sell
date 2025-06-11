@@ -167,7 +167,6 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
                 await message.edit_caption(caption=text, reply_markup=kb.check_menu)
             except TelegramBadRequest:
                 await message.edit_text(text, reply_markup=kb.check_menu)
-        await schedule_clear_state(uid, state)
     elif data == 'buy':
         try:
             await message.edit_caption(caption='Перед тем, как перейти к оплате, вам необходимо зарегистрироваться. '
