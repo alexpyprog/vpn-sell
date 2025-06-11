@@ -181,9 +181,9 @@ async def callback_handler(callback: CallbackQuery, state: FSMContext):
                 reply_markup=kb.menu)
     elif data.startswith('pay_'):
         summ = int(data.split('_')[1])
-        if summ == 200:
+        if summ == 100:
             days = 30
-        elif summ == 500:
+        elif summ == 300:
             days = 90
         else:
             days = 180
@@ -288,9 +288,9 @@ async def successful_payment_handler(message: Message):
                          f"{payment_info.total_amount / 100} {payment_info.currency} "
                          f"был успешно обработан.")
     summ = payment_info.total_amount / 100
-    if summ == 200:
+    if summ == 100:
         days = 30
-    elif summ == 500:
+    elif summ == 300:
         days = 90
     else:
         days = 180

@@ -23,9 +23,9 @@ check_menu = InlineKeyboardMarkup(inline_keyboard=[
 ])
 
 pay_options = InlineKeyboardMarkup(inline_keyboard=[
-    [InlineKeyboardButton(text='Оплатить 200 рублей', callback_data='pay_200')],
-    [InlineKeyboardButton(text='Оплатить 500 рублей', callback_data='pay_500')],
-    [InlineKeyboardButton(text='Оплатить 900 рублей', callback_data='pay_900')],
+    [InlineKeyboardButton(text='Оплатить 100 рублей', callback_data='pay_100')],
+    [InlineKeyboardButton(text='Оплатить 300 рублей', callback_data='pay_300')],
+    [InlineKeyboardButton(text='Оплатить 600 рублей', callback_data='pay_600')],
     [InlineKeyboardButton(text='Назад', callback_data='back')]
 ])
 
