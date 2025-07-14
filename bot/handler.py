@@ -329,8 +329,8 @@ async def successful_payment_handler(message: Message):
 
 
 async def check_all_users_subscription():
-    for client in await vpn.__get_clients():
-        await rq.change_activeness(int(client['name']), client['enabled'])
+    # for client in await vpn.__get_clients():
+    #     await rq.change_activeness(int(client['name']), client['enabled'])
     # ------------------------Получение листа таблицы--------------------------------
     import gspread
     from oauth2client.service_account import ServiceAccountCredentials

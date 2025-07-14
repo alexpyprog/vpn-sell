@@ -23,6 +23,7 @@ async def create_or_update_user(uid, username, subscribe_days_left=1):
                 uid=uid,
                 username=username,
                 subscribe_days_left=subscribe_days_left,
+                is_actuve=True
             )
             session.add(new_user)
             await session.commit()
@@ -32,7 +33,10 @@ async def increase_subscription(uid, days):
     async with async_session() as session:
         await session.execute(
             update(User).where(User.uid == uid).values(
-                subscribe_days_left=User.subscribe_days_left + days, is_trial=False))
+                subscribe_days_left=User.subscribe_days_left + days,
+                is_trial=False,
+                is_active=True
+            ))
         await session.commit()
 
 
