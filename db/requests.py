@@ -23,7 +23,7 @@ async def create_or_update_user(uid, username, subscribe_days_left=1):
                 uid=uid,
                 username=username,
                 subscribe_days_left=subscribe_days_left,
-                is_actuve=True
+                is_active=True
             )
             session.add(new_user)
             await session.commit()
