@@ -345,14 +345,15 @@ async def check_all_users_subscription():
     all_rows = sheet.get_all_values()
     # -------------------------------------------------------------------------------
     for user_ in subscription_list:
-        uid = user_[0]
+        uid = int(user_[0])
         days_left = user_[1]
         is_trial = user_[2]
         is_active = user_[3]
         if is_active:
             if days_left == 0:
                 try:
-                    result = await vpn.disable(int(uid))
+                    result = await vpn.disable(uid)
+                    await rq.change_activeness(uid, is_active=False)
                     logger.info(f'Ответ на отключение пользователя с id {uid}: {result}')
                     logger.info(f'Пользователь с id {uid} отключён')
                 except Exception as e:
